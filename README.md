@@ -31,6 +31,7 @@
 - 🏷 **结果图标** — 完成/未完整结束分别显示 `✅` / `⚠️`，下一条输入或 `/notify repair-title` 清除
 - 🔊 **BEL 提醒** — 等待用户输入时，Toast 成功后额外发一次 Terminal BEL
 - 💡 **任务栏闪烁** — Toast 发送后闪烁来源 Terminal 的任务栏按钮，切回窗口或 8 秒后停止（窗口已在前台时不闪）
+- 🖼 **通知图片** — 可配置本地图片或 http(s) URL，作为 Toast 大图（hero）或应用图标（logo）
 - 🧹 **干净** — 不创建窗口/标签、不改标题、不轮询猜焦点；日志不记录标题正文路径命令
 
 ## 首次安装
@@ -56,11 +57,13 @@
 /notify mute 30m      /notify mute 1h     /notify mute today
 /notify mute forever
 /notify label Oh My Pi
+/notify image C:\pics\agent.png hero
+/notify image clipboard hero
 /notify unmute        /notify setup       /notify uninstall
 /notify doctor        /notify test        /notify repair-title
 ```
 
-默认仅 TUI 模式发送通知。配置在 `~/.pi/agent/notify.json`；通知标题前缀由 `agentLabel` 控制，默认 `Oh My Pi`，也可用 `/notify label <文本>` 修改。标题模板不会自动补空格，如需分隔符请直接在 `agentLabel` 末尾添加空格。运行时映射与最小诊断日志在 `~/.pi/agent/notify-runtime/`。
+默认仅 TUI 模式发送通知。配置在 `~/.pi/agent/notify.json`；通知标题前缀由 `agentLabel` 控制，默认 `Oh My Pi`，也可用 `/notify label <文本>` 修改。标题模板不会自动补空格，如需分隔符请直接在 `agentLabel` 末尾添加空格。通知图片由 `image`（本地路径、http(s) URL，或先用 `/notify image clipboard` 从剪贴板保存）与 `imagePlacement`（`hero` 大图 / `logo` 图标）控制，默认不显示。运行时映射与最小诊断日志在 `~/.pi/agent/notify-runtime/`。
 
 ## 聚焦实现
 

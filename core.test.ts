@@ -49,6 +49,17 @@ test("normalizes the configurable notification title label", () => {
 	assert.equal(normalizeConfig({ agentLabel: "x".repeat(100) }).agentLabel.length, 40);
 });
 
+test("normalizes the notification image config", () => {
+	const base = normalizeConfig({});
+	assert.equal(base.image, null);
+	assert.equal(base.imagePlacement, "hero");
+	assert.equal(normalizeConfig({ image: "  C:\\pics\\a.png  " }).image, "C:\\pics\\a.png");
+	assert.equal(normalizeConfig({ image: "https://example.com/a.png" }).image, "https://example.com/a.png");
+	assert.equal(normalizeConfig({ image: "", imagePlacement: "logo" }).image, null);
+	assert.equal(normalizeConfig({ image: "a.png", imagePlacement: "logo" }).imagePlacement, "logo");
+	assert.equal(normalizeConfig({ image: "a.png", imagePlacement: "bad" }).imagePlacement, "hero");
+});
+
 test("supports permanent mute that survives config normalization", () => {
 	const now = new Date("2026-04-01T10:00:00");
 	assert.equal(parseMuteUntil("forever", now), "forever");

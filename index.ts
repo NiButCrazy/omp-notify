@@ -1,7 +1,7 @@
 import type { ExtensionAPI, ExtensionContext, ExtensionMode } from "@earendil-works/pi-coding-agent";
 import { mkdir, readFile, rename, stat, unlink, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
 	DEFAULT_CONFIG,
@@ -125,6 +125,7 @@ async function runHelper(pi: ExtensionAPI, ctx: ExtensionContext | undefined, ac
 			const result = await pi.exec("powershell.exe", [
 		"-NoProfile",
 		"-NonInteractive",
+		"-STA",
 		"-ExecutionPolicy",
 		"Bypass",
 		"-File",
@@ -265,12 +266,16 @@ async function sendNotification(
 	try {
 		if (!stateFor(ctx).windowHandle) await refreshWindowHandle(pi, ctx);
 		await writeSessionMap(pi, ctx, key);
+		const image = config.image
+			? /^https?:\/\//i.test(config.image) ? config.image : resolve(ctx.cwd, config.image)
+			: "";
 		await runHelper(pi, ctx, "Show", [
 			"-Title", titleFor(status, config.agentLabel),
 			"-Subtitle", subtitle || config.agentLabel,
 			"-Body", body,
 			"-SessionKey", key,
 			...(state.windowHandle ? ["-WindowHandle", state.windowHandle] : []),
+			...(image ? ["-Image", image, "-ImagePlacement", config.imagePlacement] : []),
 		]);
 		state.lastStatus = status;
 		state.lastSentAt = now;
@@ -332,6 +337,7 @@ function formatStatus(config: NotifyConfig, doctor?: HelperResult): string {
 	return [
 		`omp-notify：${config.enabled ? "已开启" : "已关闭"}`,
 		`通知标题：${config.agentLabel}`,
+		`通知图片：${config.image ? `${config.image}（${config.imagePlacement === "logo" ? "图标" : "大图"}）` : "未设置"}`,
 		`临时静音：${muted}`,
 		`默认模式：${config.enabledModes.join(", ")}`,
 		`后端已安装：${installed}`,
@@ -435,9 +441,9 @@ export default function ompNotify(pi: ExtensionAPI): void {
 	pi.events.on(SUBAGENT_FOREGROUND_COMPLETE_EVENT, clearSubagentBlock);
 
 	pi.registerCommand("notify", {
-		description: "管理 omp-notify（status/on/off/mute/unmute/label/setup/uninstall/doctor/test/repair-title）",
+		description: "管理 omp-notify（status/on/off/mute/unmute/label/image/setup/uninstall/doctor/test/repair-title）",
 		getArgumentCompletions: (prefix) => {
-			const values = ["status", "on", "off", "mute 30m", "mute 1h", "mute today", "mute forever", "unmute", "label", "label reset", "setup", "uninstall", "doctor", "test", "repair-title"];
+			const values = ["status", "on", "off", "mute 30m", "mute 1h", "mute today", "mute forever", "unmute", "label", "label reset", "image", "image off", "setup", "uninstall", "doctor", "test", "repair-title"];
 			const matches = values.filter((value) => value.startsWith(prefix.trimStart())).map((value) => ({ value, label: value }));
 			return matches.length > 0 ? matches : null;
 		},
@@ -501,6 +507,53 @@ export default function ompNotify(pi: ExtensionAPI): void {
 					ctx.ui.notify(`通知标题前缀已设置为：${label}`, "info");
 					break;
 				}
+				case "image": {
+					if (rest.length === 0) {
+						ctx.ui.notify(`通知图片：${config.image ?? "未设置"}${config.image ? `（${config.imagePlacement === "logo" ? "图标" : "大图"}）` : ""}`, "info");
+						break;
+					}
+					const parts = [...rest];
+					const tail = (parts.at(-1) ?? "").toLowerCase();
+					let placement = config.imagePlacement;
+					if (parts.length > 1 && (tail === "hero" || tail === "logo")) {
+						placement = tail;
+						parts.pop();
+					}
+					const value = parts.join(" ").trim();
+					if (value.toLowerCase() === "off" || value.toLowerCase() === "reset") {
+						config.image = null;
+						await saveConfig(config);
+						ctx.ui.notify("通知图片已关闭。", "info");
+						break;
+					}
+					if (!value) {
+						ctx.ui.notify("用法：/notify image <路径|URL|clipboard> [hero|logo] | /notify image off", "warning");
+						break;
+					}
+					if (/^\[Image #\d+/.test(value)) {
+						ctx.ui.notify("这是 omp 的图片占位符，扩展拿不到图片本体。请先把图片复制到剪贴板再用 /notify image clipboard，或直接在 ~/.pi/agent/notify.json 里填写文件路径。", "warning");
+						break;
+					}
+					if (value.toLowerCase() === "clipboard") {
+						try {
+							const saved = await runHelper(pi, ctx, "SaveClipboardImage", ["-RuntimeDir", RUNTIME_DIR]);
+							const savedPath = typeof saved.path === "string" ? saved.path : "";
+							if (!savedPath) throw new Error("invalid_helper_response");
+							config.image = savedPath;
+							config.imagePlacement = placement;
+							await saveConfig(config);
+							ctx.ui.notify(`已从剪贴板保存图片：${savedPath}`, "info");
+						} catch {
+							ctx.ui.notify("剪贴板中没有可用图片，或读取失败。", "warning");
+						}
+						break;
+					}
+					config.image = value;
+					config.imagePlacement = placement;
+					await saveConfig(config);
+					ctx.ui.notify(`通知图片已设置为：${value}（${placement === "logo" ? "图标" : "大图"}）`, "info");
+					break;
+				}
 				case "setup": {
 					if (ctx.mode !== "tui" || !ctx.hasUI) {
 						ctx.ui.notify("/notify setup 只能在交互式 TUI 中运行。", "warning");
@@ -559,7 +612,7 @@ export default function ompNotify(pi: ExtensionAPI): void {
 					break;
 				}
 				default:
-					ctx.ui.notify("未知子命令。可用：status | on | off | mute 30m|1h|today|forever | unmute | label [文本|reset] | setup | uninstall | doctor | test | repair-title", "warning");
+					ctx.ui.notify("未知子命令。可用：status | on | off | mute 30m|1h|today|forever | unmute | label [文本|reset] | image [路径|URL|clipboard|off] [hero|logo] | setup | uninstall | doctor | test | repair-title", "warning");
 			}
 		},
 	});

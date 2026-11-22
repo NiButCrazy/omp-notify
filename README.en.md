@@ -29,6 +29,7 @@ You switch away while the agent runs, and only discover on return that it finish
 - 🏷 **Result icons** — `✅` completed / `⚠️` incomplete; cleared by the next input or `/notify repair-title`
 - 🔊 **BEL alert** — while waiting for input, an extra Terminal BEL after the Toast succeeds
 - 💡 **Taskbar flash** — after the Toast, flashes the originating Terminal's taskbar button until the window is activated or 8 seconds pass (no flash when it is already in front)
+- 🖼 **Toast image** — configure a local file or http(s) URL as the Toast hero image or app logo
 - 🧹 **Clean** — never creates windows/tabs, never edits titles, never polls to guess focus; logs never record titles, bodies, paths or commands
 
 ## First-time setup
@@ -54,11 +55,13 @@ Confirm that "click-focus verified" is "yes".
 /notify mute 30m      /notify mute 1h     /notify mute today
 /notify mute forever
 /notify label Oh My Pi
+/notify image C:\pics\agent.png hero
+/notify image clipboard hero
 /notify unmute        /notify setup       /notify uninstall
 /notify doctor        /notify test        /notify repair-title
 ```
 
-By default only TUI mode sends notifications. Config: `~/.pi/agent/notify.json`; the notification title prefix is `agentLabel`, default `Oh My Pi`, and can be changed with `/notify label <text>`. The title template adds no separator space; include it at the end of `agentLabel` if needed. Runtime mappings and minimal diagnostic logs: `~/.pi/agent/notify-runtime/`.
+By default only TUI mode sends notifications. Config: `~/.pi/agent/notify.json`; the notification title prefix is `agentLabel`, default `Oh My Pi`, and can be changed with `/notify label <text>`. The title template adds no separator space; include it at the end of `agentLabel` if needed. The Toast image is controlled by `image` (a local path, an http(s) URL, or `/notify image clipboard` to save the clipboard image) and `imagePlacement` (`hero` or `logo`), off by default. Runtime mappings and minimal diagnostic logs: `~/.pi/agent/notify-runtime/`.
 
 ## How focus works
 

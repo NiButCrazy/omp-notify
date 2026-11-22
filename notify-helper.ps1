@@ -1,6 +1,6 @@
 ﻿param(
     [Parameter(Mandatory = $true)]
-    [ValidateSet('Show', 'Remove', 'CaptureWindow', 'Setup', 'Uninstall', 'Doctor', 'FlashStop')]
+    [ValidateSet('Show', 'Remove', 'CaptureWindow', 'Setup', 'Uninstall', 'Doctor', 'FlashStop', 'SaveClipboardImage')]
     [string]$Action,
     [string]$Title = '',
     [string]$Subtitle = '',
@@ -9,6 +9,8 @@
     [string]$ActivationScript = '',
     [string]$RuntimeDir = '',
     [string]$WindowHandle = '',
+    [string]$Image = '',
+    [string]$ImagePlacement = 'hero',
     [int]$DelaySeconds = 0
 )
 
@@ -143,6 +145,25 @@ switch ($Action) {
         Assert-SessionKey $SessionKey
         Import-ToastTypes
         $launch = "omp-notify://focus/$SessionKey"
+        # 本地图片必须是已存在的文件并转成 file URI；远程图片仅接受 http(s)。
+        $imageXml = ''
+        if ($Image) {
+            $imageSrc = $null
+            if ($Image -match '^https?://') {
+                $imageSrc = $Image
+            } elseif (Test-Path -LiteralPath $Image -PathType Leaf) {
+                $imageSrc = ([System.Uri](Resolve-Path -LiteralPath $Image).Path).AbsoluteUri
+            }
+            if ($imageSrc) {
+                $placement = 'hero'
+                $hint = ''
+                if ($ImagePlacement -eq 'logo') {
+                    $placement = 'appLogoOverride'
+                    $hint = ' hint-crop="circle"'
+                }
+                $imageXml = "      <image placement=`"$placement`"$hint src=`"$(Encode-Xml $imageSrc)`" />"
+            }
+        }
         $xmlText = @"
 <toast activationType="protocol" launch="$(Encode-Xml $launch)">
   <visual>
@@ -150,6 +171,7 @@ switch ($Action) {
       <text>$(Encode-Xml $Title)</text>
       <text>$(Encode-Xml $Subtitle)</text>
       <text>$(Encode-Xml $Body)</text>
+$imageXml
     </binding>
   </visual>
 </toast>
@@ -185,6 +207,19 @@ switch ($Action) {
             Set-TerminalTaskbarFlash $WindowHandle 0 | Out-Null
         }
         Write-JsonResult @{ ok = $true; action = 'flashStop' }
+    }
+    'SaveClipboardImage' {
+        if (-not $RuntimeDir) { throw 'invalid_runtime_dir' }
+        Add-Type -AssemblyName System.Windows.Forms
+        Add-Type -AssemblyName System.Drawing
+        if (-not [System.Windows.Forms.Clipboard]::ContainsImage()) { throw 'no_image_in_clipboard' }
+        $clipboardImage = [System.Windows.Forms.Clipboard]::GetImage()
+        if ($null -eq $clipboardImage) { throw 'no_image_in_clipboard' }
+        New-Item -ItemType Directory -Path $RuntimeDir -Force | Out-Null
+        $imagePath = Join-Path $RuntimeDir 'notify-image.png'
+        $clipboardImage.Save($imagePath, [System.Drawing.Imaging.ImageFormat]::Png)
+        $clipboardImage.Dispose()
+        Write-JsonResult @{ ok = $true; action = 'saveClipboardImage'; path = $imagePath }
     }
     'Remove' {
         Assert-SessionKey $SessionKey

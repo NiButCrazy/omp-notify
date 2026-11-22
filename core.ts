@@ -13,6 +13,9 @@ export interface NotifyConfig {
 	setupHintShown: boolean;
 	// 通知标题与兜底正文里的主体名称。
 	agentLabel: string;
+	// 通知图片：本地路径或 http(s) URL；null 表示不显示。
+	image: string | null;
+	imagePlacement: "hero" | "logo";
 }
 
 export interface SettledClassification {
@@ -28,6 +31,8 @@ export const DEFAULT_CONFIG: NotifyConfig = {
 	summaryLength: 120,
 	setupHintShown: false,
 	agentLabel: "Oh My Pi",
+	image: null,
+	imagePlacement: "hero",
 };
 
 const VALID_MODES = new Set(["tui", "rpc", "json", "print"]);
@@ -46,6 +51,7 @@ export function normalizeConfig(value: unknown): NotifyConfig {
 			? source.muteUntil
 			: null;
 	const agentLabel = normalizeAgentLabel(source.agentLabel);
+	const image = typeof source.image === "string" ? source.image.trim() : "";
 	return {
 		version: 1,
 		enabled: typeof source.enabled === "boolean" ? source.enabled : DEFAULT_CONFIG.enabled,
@@ -54,6 +60,8 @@ export function normalizeConfig(value: unknown): NotifyConfig {
 		summaryLength,
 		setupHintShown: typeof source.setupHintShown === "boolean" ? source.setupHintShown : false,
 		agentLabel: agentLabel || DEFAULT_CONFIG.agentLabel,
+		image: image || null,
+		imagePlacement: source.imagePlacement === "logo" ? "logo" : DEFAULT_CONFIG.imagePlacement,
 	};
 }
 
