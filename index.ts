@@ -8,6 +8,7 @@ import {
 	classifySettled,
 	collapseText,
 	isMuted,
+	normalizeAgentLabel,
 	normalizeConfig,
 	parseMuteUntil,
 	projectName,
@@ -219,10 +220,11 @@ function setResultIcon(pi: ExtensionAPI, ctx: ExtensionContext, icon: ResultIcon
 	if (ctx.mode === "tui" && ctx.hasUI) ctx.ui.setTitle(sessionTitle(pi, ctx, icon));
 }
 
-function titleFor(status: NotifyStatus): string {
-	if (status === "blocked") return "Pi 需要你";
-	if (status === "complete") return "Pi 已完成";
-	return "Pi 未完整结束";
+function titleFor(status: NotifyStatus, label: string): string {
+	// 标题模板不自动补空格，分隔空白由 agentLabel 自行控制。
+	if (status === "blocked") return `${label}需要你`;
+	if (status === "complete") return `${label}已完成`;
+	return `${label}未完整结束`;
 }
 
 async function removeNotification(pi: ExtensionAPI, ctx: ExtensionContext): Promise<void> {
@@ -253,7 +255,8 @@ async function sendNotification(
 	if (!options.force && state.lastStatus === status && now - state.lastSentAt < DEDUPE_MS) return false;
 	const id = sessionId(ctx);
 	const key = sessionKey(id);
-	const body = stripPrivateUse(collapseText(summary, config.summaryLength)) || (status === "blocked" ? "Pi 正在等待你的输入。" : "Pi 已停止运行，等待你的下一步。");
+	const body = stripPrivateUse(collapseText(summary, config.summaryLength))
+		|| (status === "blocked" ? `${config.agentLabel}正在等待你的输入。` : `${config.agentLabel}已停止运行，等待你的下一步。`);
 	// Windows Toast 使用系统字体渲染，会话名与摘要里的 Nerd Font 图标无法显示，先剥离再拼接。
 	const subtitle = [sessionLabel(pi, ctx), projectName(ctx.cwd)]
 		.map((part) => stripPrivateUse(part))
@@ -263,8 +266,8 @@ async function sendNotification(
 		if (!stateFor(ctx).windowHandle) await refreshWindowHandle(pi, ctx);
 		await writeSessionMap(pi, ctx, key);
 		await runHelper(pi, ctx, "Show", [
-			"-Title", titleFor(status),
-			"-Subtitle", subtitle || "Pi",
+			"-Title", titleFor(status, config.agentLabel),
+			"-Subtitle", subtitle || config.agentLabel,
 			"-Body", body,
 			"-SessionKey", key,
 			...(state.windowHandle ? ["-WindowHandle", state.windowHandle] : []),
@@ -328,6 +331,7 @@ function formatStatus(config: NotifyConfig, doctor?: HelperResult): string {
 	const verified = doctor?.verified === true ? "是" : "否";
 	return [
 		`omp-notify：${config.enabled ? "已开启" : "已关闭"}`,
+		`通知标题：${config.agentLabel}`,
 		`临时静音：${muted}`,
 		`默认模式：${config.enabledModes.join(", ")}`,
 		`后端已安装：${installed}`,
@@ -431,15 +435,17 @@ export default function ompNotify(pi: ExtensionAPI): void {
 	pi.events.on(SUBAGENT_FOREGROUND_COMPLETE_EVENT, clearSubagentBlock);
 
 	pi.registerCommand("notify", {
-		description: "管理 Pi 的 Windows 系统通知（status/on/off/mute/unmute/setup/uninstall/doctor/test/repair-title）",
+		description: "管理 omp-notify（status/on/off/mute/unmute/label/setup/uninstall/doctor/test/repair-title）",
 		getArgumentCompletions: (prefix) => {
-			const values = ["status", "on", "off", "mute 30m", "mute 1h", "mute today", "mute forever", "unmute", "setup", "uninstall", "doctor", "test", "repair-title"];
+			const values = ["status", "on", "off", "mute 30m", "mute 1h", "mute today", "mute forever", "unmute", "label", "label reset", "setup", "uninstall", "doctor", "test", "repair-title"];
 			const matches = values.filter((value) => value.startsWith(prefix.trimStart())).map((value) => ({ value, label: value }));
 			return matches.length > 0 ? matches : null;
 		},
 		handler: async (args, ctx) => {
 			runtime.ctx = ctx;
-			const [command = "status", ...rest] = args.trim().split(/\s+/).filter(Boolean);
+			// 只去掉前导空白，保留参数尾部空白供 label 使用。
+			const rawArgs = args.replace(/^\s+/, "");
+			const [command = "status", ...rest] = rawArgs.trim().split(/\s+/).filter(Boolean);
 			const config = await loadConfig();
 			switch (command.toLowerCase()) {
 				case "status": {
@@ -477,6 +483,24 @@ export default function ompNotify(pi: ExtensionAPI): void {
 					await saveConfig(config);
 					ctx.ui.notify("omp-notify 静音已解除。", "info");
 					break;
+				case "label": {
+					const value = rawArgs.slice(command.length).replace(/^\s+/, "");
+					if (!value) {
+						ctx.ui.notify(`当前通知标题前缀：${config.agentLabel}`, "info");
+						break;
+					}
+					if (value.toLowerCase() === "reset") {
+						config.agentLabel = DEFAULT_CONFIG.agentLabel;
+						await saveConfig(config);
+						ctx.ui.notify(`通知标题前缀已恢复为默认：${config.agentLabel}`, "info");
+						break;
+					}
+					const label = normalizeAgentLabel(value);
+					config.agentLabel = label;
+					await saveConfig(config);
+					ctx.ui.notify(`通知标题前缀已设置为：${label}`, "info");
+					break;
+				}
 				case "setup": {
 					if (ctx.mode !== "tui" || !ctx.hasUI) {
 						ctx.ui.notify("/notify setup 只能在交互式 TUI 中运行。", "warning");
@@ -535,7 +559,7 @@ export default function ompNotify(pi: ExtensionAPI): void {
 					break;
 				}
 				default:
-					ctx.ui.notify("未知子命令。可用：status | on | off | mute 30m|1h|today|forever | unmute | setup | uninstall | doctor | test | repair-title", "warning");
+					ctx.ui.notify("未知子命令。可用：status | on | off | mute 30m|1h|today|forever | unmute | label [文本|reset] | setup | uninstall | doctor | test | repair-title", "warning");
 			}
 		},
 	});

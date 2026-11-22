@@ -55,11 +55,12 @@
 /notify status        /notify on          /notify off
 /notify mute 30m      /notify mute 1h     /notify mute today
 /notify mute forever
+/notify label Oh My Pi
 /notify unmute        /notify setup       /notify uninstall
 /notify doctor        /notify test        /notify repair-title
 ```
 
-默认仅 TUI 模式发送通知。配置在 `~/.pi/agent/notify.json`；运行时映射与最小诊断日志在 `~/.pi/agent/notify-runtime/`。
+默认仅 TUI 模式发送通知。配置在 `~/.pi/agent/notify.json`；通知标题前缀由 `agentLabel` 控制，默认 `Oh My Pi`，也可用 `/notify label <文本>` 修改。标题模板不会自动补空格，如需分隔符请直接在 `agentLabel` 末尾添加空格。运行时映射与最小诊断日志在 `~/.pi/agent/notify-runtime/`。
 
 ## 聚焦实现
 

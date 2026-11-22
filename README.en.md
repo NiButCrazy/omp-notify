@@ -53,11 +53,12 @@ Confirm that "click-focus verified" is "yes".
 /notify status        /notify on          /notify off
 /notify mute 30m      /notify mute 1h     /notify mute today
 /notify mute forever
+/notify label Oh My Pi
 /notify unmute        /notify setup       /notify uninstall
 /notify doctor        /notify test        /notify repair-title
 ```
 
-By default only TUI mode sends notifications. Config: `~/.pi/agent/notify.json`; runtime mappings and minimal diagnostic logs: `~/.pi/agent/notify-runtime/`.
+By default only TUI mode sends notifications. Config: `~/.pi/agent/notify.json`; the notification title prefix is `agentLabel`, default `Oh My Pi`, and can be changed with `/notify label <text>`. The title template adds no separator space; include it at the end of `agentLabel` if needed. Runtime mappings and minimal diagnostic logs: `~/.pi/agent/notify-runtime/`.
 
 ## How focus works
 

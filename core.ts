@@ -11,6 +11,8 @@ export interface NotifyConfig {
 	enabledModes: Array<"tui" | "rpc" | "json" | "print">;
 	summaryLength: number;
 	setupHintShown: boolean;
+	// 通知标题与兜底正文里的主体名称。
+	agentLabel: string;
 }
 
 export interface SettledClassification {
@@ -25,6 +27,7 @@ export const DEFAULT_CONFIG: NotifyConfig = {
 	enabledModes: ["tui"],
 	summaryLength: 120,
 	setupHintShown: false,
+	agentLabel: "Oh My Pi",
 };
 
 const VALID_MODES = new Set(["tui", "rpc", "json", "print"]);
@@ -42,6 +45,7 @@ export function normalizeConfig(value: unknown): NotifyConfig {
 		: typeof source.muteUntil === "string" && !Number.isNaN(Date.parse(source.muteUntil))
 			? source.muteUntil
 			: null;
+	const agentLabel = normalizeAgentLabel(source.agentLabel);
 	return {
 		version: 1,
 		enabled: typeof source.enabled === "boolean" ? source.enabled : DEFAULT_CONFIG.enabled,
@@ -49,7 +53,17 @@ export function normalizeConfig(value: unknown): NotifyConfig {
 		enabledModes: modes.length > 0 ? modes : DEFAULT_CONFIG.enabledModes,
 		summaryLength,
 		setupHintShown: typeof source.setupHintShown === "boolean" ? source.setupHintShown : false,
+		agentLabel: agentLabel || DEFAULT_CONFIG.agentLabel,
 	};
+}
+
+export function normalizeAgentLabel(value: unknown): string {
+	if (typeof value !== "string") return DEFAULT_CONFIG.agentLabel;
+	// 标题模板不自动补空格，这里必须保留用户输入的首尾空白；只移除控制字符并限制长度。
+	const cleaned = value.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "");
+	const chars = Array.from(cleaned);
+	const result = chars.length > 40 ? chars.slice(0, 40).join("") : cleaned;
+	return result.trim().length > 0 ? result : DEFAULT_CONFIG.agentLabel;
 }
 
 export function collapseText(value: unknown, limit = 120): string {

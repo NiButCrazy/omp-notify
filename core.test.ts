@@ -40,6 +40,15 @@ test("parses relative and today mute targets", () => {
 	assert.equal(isMuted({ ...normalizeConfig({}), muteUntil: new Date(now.getTime() + 1000).toISOString() }, now.getTime()), true);
 });
 
+test("normalizes the configurable notification title label", () => {
+	assert.equal(normalizeConfig({}).agentLabel, "Oh My Pi");
+	// 标题模板不自动补空格，标签的首尾空白必须原样保留。
+	assert.equal(normalizeConfig({ agentLabel: "  我的助手  " }).agentLabel, "  我的助手  ");
+	assert.equal(normalizeConfig({ agentLabel: "Oh My Pi " }).agentLabel, "Oh My Pi ");
+	assert.equal(normalizeConfig({ agentLabel: "   " }).agentLabel, "Oh My Pi");
+	assert.equal(normalizeConfig({ agentLabel: "x".repeat(100) }).agentLabel.length, 40);
+});
+
 test("supports permanent mute that survives config normalization", () => {
 	const now = new Date("2026-04-01T10:00:00");
 	assert.equal(parseMuteUntil("forever", now), "forever");

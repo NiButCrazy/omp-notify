@@ -3,7 +3,7 @@
 本目录是 [zxbdzh/pi-notify](https://github.com/zxbdzh/pi-notify) 的本地维护副本，项目名为 **omp-notify**，额外适配 omp（oh-my-pi）。
 
 - 上游版本：`0.0.1`，同步自 `54012487ece7ce55c397936e53826dd0bd8c8253`
-- 本版版本号：`0.0.1-omp.4`
+- 本版版本号：`0.0.1-omp.5`
 
 ## 与上游的差异
 
@@ -14,6 +14,7 @@
 5. `index.ts` + `notify-helper.ps1`：发送 Toast 时把缓存的窗口句柄传给 Helper，对仍属 `WindowsTerminal` 的来源窗口调用 `FlashWindowEx`（`FLASHW_ALL | FLASHW_TIMER`）持续闪烁任务栏按钮；`FLASHW_TIMERNOFG` 对 Windows Terminal 无效。独立后台进程在窗口成为前台或 8 秒后写入 `FLASHW_STOP`。闪烁失败不影响通知结果。
 6. `notify-helper.ps1` 必须保存为 **UTF-8 with BOM**：文件含中文注释，Windows PowerShell 5.1 读取无 BOM 的 UTF-8 时会按 ANSI 解码，导致语法解析失败。
 7. 项目更名为 `omp-notify`：包名改为 `@zxbdzh/omp-notify`，URI 协议与注册表键改为 `omp-notify`，激活器类名、Toast Group、共享阻塞事件同步改名。旧的 `pi-notify` 协议注册需要先卸载，再运行 `/notify setup` 注册新协议。
+8. `core.ts` + `index.ts`：通知标题前缀改为配置字段 `agentLabel`，默认 `Oh My Pi`，最长 40 字符；`/notify label <文本>` 修改、`/notify label reset` 恢复默认，`/notify status` 显示当前值。标题与正文模板不自动补空格，`agentLabel` 的首尾空白原样保留，需要分隔符时自行在标签末尾添加空格。
 
 除以上差异外，其余文件与上游一致。
 
