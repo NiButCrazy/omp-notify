@@ -4,7 +4,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$ProtocolPattern = '^pi-notify://focus/([a-f0-9]{16})/?$'
+$ProtocolPattern = '^omp-notify://focus/([a-f0-9]{16})/?$'
 if ($Uri -notmatch $ProtocolPattern) {
     exit 2
 }
@@ -24,7 +24,7 @@ using System;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
-public static class PiNotifyNative {
+public static class OmpNotifyNative {
     public delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
     [DllImport("user32.dll")] public static extern bool EnumWindows(EnumWindowsProc callback, IntPtr lParam);
     [DllImport("user32.dll")] public static extern bool IsWindow(IntPtr hWnd);
@@ -80,16 +80,16 @@ if (Test-Path -LiteralPath $MapPath -PathType Leaf) {
 }
 
 $windows = [System.Collections.Generic.List[object]]::new()
-$callback = [PiNotifyNative+EnumWindowsProc]{
+$callback = [OmpNotifyNative+EnumWindowsProc]{
     param([IntPtr]$handle, [IntPtr]$state)
-    if (-not [PiNotifyNative]::IsWindowVisible($handle)) { return $true }
+    if (-not [OmpNotifyNative]::IsWindowVisible($handle)) { return $true }
     [uint32]$processId = 0
-    [void][PiNotifyNative]::GetWindowThreadProcessId($handle, [ref]$processId)
+    [void][OmpNotifyNative]::GetWindowThreadProcessId($handle, [ref]$processId)
     try {
         $process = Get-Process -Id $processId -ErrorAction Stop
         if ($process.ProcessName -ne 'WindowsTerminal') { return $true }
         $builder = [Text.StringBuilder]::new(512)
-        [void][PiNotifyNative]::GetWindowText($handle, $builder, $builder.Capacity)
+        [void][OmpNotifyNative]::GetWindowText($handle, $builder, $builder.Capacity)
         $windows.Add([pscustomobject]@{
             Handle = $handle
             Title = $builder.ToString()
@@ -98,12 +98,12 @@ $callback = [PiNotifyNative+EnumWindowsProc]{
     } catch {}
     return $true
 }
-[void][PiNotifyNative]::EnumWindows($callback, [IntPtr]::Zero)
+[void][OmpNotifyNative]::EnumWindows($callback, [IntPtr]::Zero)
 
 $target = $null
 $matchedByHandle = $false
 $matchedByToken = $false
-if ($MappedHandle -ne [IntPtr]::Zero -and [PiNotifyNative]::IsWindow($MappedHandle) -and [PiNotifyNative]::IsWindowVisible($MappedHandle)) {
+if ($MappedHandle -ne [IntPtr]::Zero -and [OmpNotifyNative]::IsWindow($MappedHandle) -and [OmpNotifyNative]::IsWindowVisible($MappedHandle)) {
     $target = $windows | Where-Object { $_.Handle -eq $MappedHandle } | Select-Object -First 1
     $matchedByHandle = [bool]$target
 }
@@ -124,7 +124,7 @@ if (-not $target) {
 
 $ok = $false
 if ($target) {
-    $ok = [PiNotifyNative]::FocusWindow($target.Handle)
+    $ok = [OmpNotifyNative]::FocusWindow($target.Handle)
 }
 
 New-Item -ItemType Directory -Path $RuntimeDir -Force | Out-Null

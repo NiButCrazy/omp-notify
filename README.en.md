@@ -1,6 +1,6 @@
 <div align="center">
 
-# Pi Notify
+# omp-notify
 
 [中文](README.md)
 
@@ -20,7 +20,7 @@
 
 ## The problem
 
-You switch away while the agent runs, and only discover on return that it finished long ago — or that it's stuck waiting for your input. Pi Notify fires a Windows Toast at every key moment, and clicking it focuses the originating Terminal tab — never the wrong window.
+You switch away while the agent runs, and only discover on return that it finished long ago — or that it's stuck waiting for your input. omp-notify fires a Windows Toast at every key moment, and clicking it focuses the originating Terminal tab — never the wrong window.
 
 ## Features
 
@@ -39,7 +39,7 @@ The extension never silently modifies the registry on load. Run in the Pi TUI:
 /notify setup
 ```
 
-After confirmation it registers a fixed action URI protocol under the current user's `HKCU\Software\Classes\pi-notify` and sends a test notification. After clicking the test notification, run:
+After confirmation it registers a fixed action URI protocol under the current user's `HKCU\Software\Classes\omp-notify` and sends a test notification. After clicking the test notification, run:
 
 ```text
 /notify doctor
@@ -66,10 +66,10 @@ Before sending, the extension records the originating Windows Terminal window ha
 ## Install
 
 ```bash
-pi install git:github.com/zxbdzh/pi-notify
+omp install <path-to-omp-notify>
 ```
 
-Then `/reload`, or start a new Pi session.
+Then restart the omp session.
 
 ## License
 

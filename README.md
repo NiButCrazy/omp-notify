@@ -1,6 +1,6 @@
 <div align="center">
 
-# Pi Notify
+# omp-notify
 
 [English](README.en.md)
 
@@ -22,7 +22,7 @@
 
 ## 它解决什么
 
-跑 Agent 时你切去干别的，等回来才发现它早就结束了、或卡在等你输入。Pi Notify 在每个关键节点弹 Windows Toast，点通知直接聚焦回来源的 Terminal 标签——不会跳错窗口。
+跑 Agent 时你切去干别的，等回来才发现它早就结束了、或卡在等你输入。omp-notify 在每个关键节点弹 Windows Toast，点通知直接聚焦回来源的 Terminal 标签——不会跳错窗口。
 
 ## 功能
 
@@ -41,7 +41,7 @@
 /notify setup
 ```
 
-确认后，扩展会在当前用户的 `HKCU\Software\Classes\pi-notify` 注册固定动作 URI 协议并发送测试通知。点击测试通知后运行：
+确认后，扩展会在当前用户的 `HKCU\Software\Classes\omp-notify` 注册固定动作 URI 协议并发送测试通知。点击测试通知后运行：
 
 ```text
 /notify doctor
@@ -68,10 +68,10 @@
 ## 安装
 
 ```bash
-pi install git:github.com/zxbdzh/pi-notify
+omp install E:\MyCode\Plugins\omp-notify
 ```
 
-然后 `/reload`，或启动新的 Pi 会话。
+然后重启 omp 会话。
 
 ## 许可证
 

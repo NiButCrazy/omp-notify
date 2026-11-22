@@ -14,9 +14,9 @@
 
 $ErrorActionPreference = 'Stop'
 $AppId = 'Microsoft.WindowsTerminal_8wekyb3d8bbwe!App'
-$ProtocolName = 'pi-notify'
+$ProtocolName = 'omp-notify'
 $ProtocolKey = "HKCU:\Software\Classes\$ProtocolName"
-$Group = 'pi-notify'
+$Group = 'omp-notify'
 
 function Write-JsonResult([hashtable]$Value) {
     [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
@@ -44,15 +44,15 @@ function Get-ForegroundTerminalHandle {
     Add-Type @'
 using System;
 using System.Runtime.InteropServices;
-public static class PiNotifyCaptureNative {
+public static class OmpNotifyCaptureNative {
     [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
     [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
 }
 '@
-    $handle = [PiNotifyCaptureNative]::GetForegroundWindow()
+    $handle = [OmpNotifyCaptureNative]::GetForegroundWindow()
     if ($handle -eq [IntPtr]::Zero) { return $null }
     [uint32]$processId = 0
-    [void][PiNotifyCaptureNative]::GetWindowThreadProcessId($handle, [ref]$processId)
+    [void][OmpNotifyCaptureNative]::GetWindowThreadProcessId($handle, [ref]$processId)
     try {
         $process = Get-Process -Id $processId -ErrorAction Stop
         if ($process.ProcessName -ne 'WindowsTerminal') { return $null }
@@ -63,11 +63,11 @@ public static class PiNotifyCaptureNative {
 }
 
 function Ensure-FlashNative {
-    if ('PiNotifyFlashNative' -as [type]) { return }
+    if ('OmpNotifyFlashNative' -as [type]) { return }
     Add-Type @'
 using System;
 using System.Runtime.InteropServices;
-public static class PiNotifyFlashNative {
+public static class OmpNotifyFlashNative {
     [StructLayout(LayoutKind.Sequential)]
     public struct FLASHWINFO {
         public uint cbSize;
@@ -88,7 +88,7 @@ function Test-TerminalHandle([string]$Handle) {
     Ensure-FlashNative
     $target = [IntPtr][long]$Handle
     [uint32]$processId = 0
-    [void][PiNotifyFlashNative]::GetWindowThreadProcessId($target, [ref]$processId)
+    [void][OmpNotifyFlashNative]::GetWindowThreadProcessId($target, [ref]$processId)
     $process = Get-Process -Id $processId -ErrorAction SilentlyContinue
     # 只操作来源的 Windows Terminal，避免句柄被复用时影响到别的程序。
     return ($null -ne $process -and $process.ProcessName -eq 'WindowsTerminal')
@@ -96,14 +96,14 @@ function Test-TerminalHandle([string]$Handle) {
 
 function Set-TerminalTaskbarFlash([string]$Handle, [uint32]$Flags) {
     if (-not (Test-TerminalHandle $Handle)) { return $false }
-    $type = [PiNotifyFlashNative+FLASHWINFO]
+    $type = [OmpNotifyFlashNative+FLASHWINFO]
     $info = New-Object $type
     $info.cbSize = [uint32][System.Runtime.InteropServices.Marshal]::SizeOf($info)
     $info.hwnd = [IntPtr][long]$Handle
     $info.dwFlags = $Flags
     $info.uCount = 0
     $info.dwTimeout = 0
-    [void][PiNotifyFlashNative]::FlashWindowEx([ref]$info)
+    [void][OmpNotifyFlashNative]::FlashWindowEx([ref]$info)
     return $true
 }
 
@@ -142,7 +142,7 @@ switch ($Action) {
     'Show' {
         Assert-SessionKey $SessionKey
         Import-ToastTypes
-        $launch = "pi-notify://focus/$SessionKey"
+        $launch = "omp-notify://focus/$SessionKey"
         $xmlText = @"
 <toast activationType="protocol" launch="$(Encode-Xml $launch)">
   <visual>
@@ -179,7 +179,7 @@ switch ($Action) {
             $deadline = (Get-Date).AddSeconds([Math]::Max(1, $DelaySeconds))
             # 用户切回目标窗口时立即停止；否则最多等到截止时间。
             while ((Get-Date) -lt $deadline) {
-                if ([PiNotifyFlashNative]::GetForegroundWindow() -eq $target) { break }
+                if ([OmpNotifyFlashNative]::GetForegroundWindow() -eq $target) { break }
                 Start-Sleep -Milliseconds 200
             }
             Set-TerminalTaskbarFlash $WindowHandle 0 | Out-Null
@@ -206,7 +206,7 @@ switch ($Action) {
         $resolvedScript = (Resolve-Path -LiteralPath $ActivationScript).Path
         $command = Get-ProtocolCommand $resolvedScript
         if (Test-Path -LiteralPath $ProtocolKey) {
-            $existingOwner = (Get-ItemProperty -LiteralPath $ProtocolKey -Name 'PiNotifyOwner' -ErrorAction SilentlyContinue).PiNotifyOwner
+            $existingOwner = (Get-ItemProperty -LiteralPath $ProtocolKey -Name 'OmpNotifyOwner' -ErrorAction SilentlyContinue).OmpNotifyOwner
             $existingCommandKey = Join-Path $ProtocolKey 'shell\open\command'
             $existingCommand = if (Test-Path -LiteralPath $existingCommandKey) { (Get-ItemProperty -LiteralPath $existingCommandKey -Name '(Default)' -ErrorAction SilentlyContinue).'(Default)' } else { $null }
             if (($existingOwner -ne $resolvedScript -or $existingCommand -ne $command) -and -not (Test-LegacyOwnership $existingOwner $existingCommand $resolvedScript)) {
@@ -214,9 +214,9 @@ switch ($Action) {
             }
         }
         New-Item -Path $ProtocolKey -Force | Out-Null
-        Set-ItemProperty -Path $ProtocolKey -Name '(Default)' -Value 'URL:Pi Notify Focus Protocol'
+        Set-ItemProperty -Path $ProtocolKey -Name '(Default)' -Value 'URL:omp-notify Focus Protocol'
         Set-ItemProperty -Path $ProtocolKey -Name 'URL Protocol' -Value ''
-        Set-ItemProperty -Path $ProtocolKey -Name 'PiNotifyOwner' -Value $resolvedScript
+        Set-ItemProperty -Path $ProtocolKey -Name 'OmpNotifyOwner' -Value $resolvedScript
         $commandKey = Join-Path $ProtocolKey 'shell\open\command'
         New-Item -Path $commandKey -Force | Out-Null
         Set-ItemProperty -Path $commandKey -Name '(Default)' -Value $command
@@ -228,7 +228,7 @@ switch ($Action) {
         Write-JsonResult @{ ok = $true; action = 'setup'; protocol = $ProtocolName }
     }
     'Uninstall' {
-        $owner = if (Test-Path -LiteralPath $ProtocolKey) { (Get-ItemProperty -LiteralPath $ProtocolKey -Name 'PiNotifyOwner' -ErrorAction SilentlyContinue).PiNotifyOwner } else { $null }
+        $owner = if (Test-Path -LiteralPath $ProtocolKey) { (Get-ItemProperty -LiteralPath $ProtocolKey -Name 'OmpNotifyOwner' -ErrorAction SilentlyContinue).OmpNotifyOwner } else { $null }
         $commandKey = Join-Path $ProtocolKey 'shell\open\command'
         $registeredCommand = if (Test-Path -LiteralPath $commandKey) { (Get-ItemProperty -LiteralPath $commandKey -Name '(Default)' -ErrorAction SilentlyContinue).'(Default)' } else { $null }
         $expectedScript = if ($ActivationScript -and (Test-Path -LiteralPath $ActivationScript -PathType Leaf)) { (Resolve-Path -LiteralPath $ActivationScript).Path } else { $null }
@@ -249,7 +249,7 @@ switch ($Action) {
         $owner = $null
         $expectedScript = if ($ActivationScript -and (Test-Path -LiteralPath $ActivationScript -PathType Leaf)) { (Resolve-Path -LiteralPath $ActivationScript).Path } else { $null }
         if (Test-Path -LiteralPath $ProtocolKey) {
-            $owner = (Get-ItemProperty -LiteralPath $ProtocolKey -Name 'PiNotifyOwner' -ErrorAction SilentlyContinue).PiNotifyOwner
+            $owner = (Get-ItemProperty -LiteralPath $ProtocolKey -Name 'OmpNotifyOwner' -ErrorAction SilentlyContinue).OmpNotifyOwner
         }
         if (Test-Path -LiteralPath $commandKey) {
             $registeredCommand = (Get-ItemProperty -LiteralPath $commandKey -Name '(Default)' -ErrorAction SilentlyContinue).'(Default)'

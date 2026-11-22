@@ -34,7 +34,7 @@ const terminalSignals = new TerminalSignals(
 );
 const ASK_PROMPT_EVENT = "rpiv:ask-user:prompt";
 const ASK_BLOCKED_EVENT = "rpiv:ask-user:blocked";
-const SHARED_BLOCKED_EVENT = "pi-notify:blocked";
+const SHARED_BLOCKED_EVENT = "omp-notify:blocked";
 const SUBAGENT_CONTROL_EVENT = "subagent:control-event";
 const SUBAGENT_ASYNC_COMPLETE_EVENT = "subagent:async-complete";
 const SUBAGENT_FOREGROUND_COMPLETE_EVENT = "subagent:foreground-complete";
@@ -232,7 +232,7 @@ async function removeNotification(pi: ExtensionAPI, ctx: ExtensionContext): Prom
 		await appendLog(sessionId(ctx), "clear", "ok");
 	} catch (error) {
 		await appendLog(sessionId(ctx), "clear", "error", "helper_remove_failed");
-		notifyOnce(ctx, "helper_remove_failed", `Pi 通知清除失败；运行 /notify doctor 查看诊断。`);
+		notifyOnce(ctx, "helper_remove_failed", `omp-notify 通知清除失败；运行 /notify doctor 查看诊断。`);
 	}
 }
 
@@ -275,7 +275,7 @@ async function sendNotification(
 		return true;
 	} catch (error) {
 		await appendLog(id, status, "error", "helper_show_failed");
-		notifyOnce(ctx, "helper_show_failed", `Pi 系统通知发送失败；运行 /notify doctor 查看诊断。`);
+		notifyOnce(ctx, "helper_show_failed", `omp-notify 通知发送失败；运行 /notify doctor 查看诊断。`);
 		return false;
 	}
 }
@@ -327,7 +327,7 @@ function formatStatus(config: NotifyConfig, doctor?: HelperResult): string {
 	const installed = doctor?.installed === true ? "是" : "否";
 	const verified = doctor?.verified === true ? "是" : "否";
 	return [
-		`Pi 通知：${config.enabled ? "已开启" : "已关闭"}`,
+		`omp-notify：${config.enabled ? "已开启" : "已关闭"}`,
 		`临时静音：${muted}`,
 		`默认模式：${config.enabledModes.join(", ")}`,
 		`后端已安装：${installed}`,
@@ -339,7 +339,7 @@ function formatStatus(config: NotifyConfig, doctor?: HelperResult): string {
 	].join("\n");
 }
 
-export default function piNotify(pi: ExtensionAPI): void {
+export default function ompNotify(pi: ExtensionAPI): void {
 	pi.on("session_start", async (_event, ctx) => {
 		runtime.ctx = ctx;
 		runtime.states.set(sessionKey(sessionId(ctx)), { ctx, lastPrompt: "", lastSentAt: 0, blockedSources: new Set(), resultIcon: null });
@@ -349,11 +349,11 @@ export default function piNotify(pi: ExtensionAPI): void {
 		if (config.setupHintShown) return;
 		try {
 			const doctor = await runHelper(pi, ctx, "Doctor", ["-RuntimeDir", RUNTIME_DIR, "-ActivationScript", ACTIVATION_PATH]);
-			if (doctor.installed !== true) ctx.ui.notify("Pi 系统通知尚未安装。运行 /notify setup 完成一次性安装。", "info");
+			if (doctor.installed !== true) ctx.ui.notify("omp-notify 尚未安装。运行 /notify setup 完成一次性安装。", "info");
 			config.setupHintShown = true;
 			await saveConfig(config);
 		} catch {
-			notifyOnce(ctx, "startup_doctor_failed", "Pi 通知后端检查失败；运行 /notify doctor 查看诊断。");
+			notifyOnce(ctx, "startup_doctor_failed", "omp-notify 后端检查失败；运行 /notify doctor 查看诊断。");
 		}
 	});
 
@@ -451,14 +451,14 @@ export default function piNotify(pi: ExtensionAPI): void {
 				case "on":
 					config.enabled = true;
 					await saveConfig(config);
-					ctx.ui.notify("Pi 系统通知已开启。", "info");
+					ctx.ui.notify("omp-notify 已开启。", "info");
 					break;
 				case "off":
 					config.enabled = false;
 					await saveConfig(config);
 					await removeNotification(pi, ctx);
 					setResultIcon(pi, ctx, null);
-					ctx.ui.notify("Pi 系统通知已关闭。", "info");
+					ctx.ui.notify("omp-notify 已关闭。", "info");
 					break;
 				case "mute": {
 					const until = parseMuteUntil(rest.join(" "));
@@ -469,13 +469,13 @@ export default function piNotify(pi: ExtensionAPI): void {
 					config.muteUntil = until === "forever" ? "forever" : until.toISOString();
 					await saveConfig(config);
 					await removeNotification(pi, ctx);
-					ctx.ui.notify(until === "forever" ? "Pi 通知已永久静音；运行 /notify unmute 解除。" : `Pi 通知已静音至 ${until.toLocaleString("zh-CN")}。`, "info");
+					ctx.ui.notify(until === "forever" ? "omp-notify 已永久静音；运行 /notify unmute 解除。" : `omp-notify 已静音至 ${until.toLocaleString("zh-CN")}。`, "info");
 					break;
 				}
 				case "unmute":
 					config.muteUntil = null;
 					await saveConfig(config);
-					ctx.ui.notify("Pi 通知静音已解除。", "info");
+					ctx.ui.notify("omp-notify 静音已解除。", "info");
 					break;
 				case "setup": {
 					if (ctx.mode !== "tui" || !ctx.hasUI) {
@@ -483,8 +483,8 @@ export default function piNotify(pi: ExtensionAPI): void {
 						break;
 					}
 					const confirmed = await ctx.ui.confirm(
-						"安装 Pi 系统通知",
-						"这会在当前用户的 HKCU\\Software\\Classes 注册 pi-notify URI 协议，并允许点击通知后聚焦 Windows Terminal。是否继续？",
+						"安装 omp-notify",
+						"这会在当前用户的 HKCU\\Software\\Classes 注册 omp-notify URI 协议，并允许点击通知后聚焦 Windows Terminal。是否继续？",
 					);
 					if (!confirmed) break;
 					await runHelper(pi, ctx, "Setup", ["-ActivationScript", ACTIVATION_PATH, "-RuntimeDir", RUNTIME_DIR]);
@@ -501,10 +501,10 @@ export default function piNotify(pi: ExtensionAPI): void {
 						ctx.ui.notify("/notify uninstall 只能在交互式 TUI 中运行。", "warning");
 						break;
 					}
-					const confirmed = await ctx.ui.confirm("卸载 Pi 系统通知", "这会删除当前用户的 pi-notify URI 协议注册和验证状态。是否继续？");
+					const confirmed = await ctx.ui.confirm("卸载 omp-notify", "这会删除当前用户的 omp-notify URI 协议注册和验证状态。是否继续？");
 					if (!confirmed) break;
 					await runHelper(pi, ctx, "Uninstall", ["-RuntimeDir", RUNTIME_DIR, "-ActivationScript", ACTIVATION_PATH]);
-					ctx.ui.notify("Pi 通知后端已卸载；扩展和配置文件仍保留。", "info");
+					ctx.ui.notify("omp-notify 后端已卸载；扩展和配置文件仍保留。", "info");
 					break;
 				}
 				case "doctor": {
@@ -512,7 +512,7 @@ export default function piNotify(pi: ExtensionAPI): void {
 						const doctor = await runHelper(pi, ctx, "Doctor", ["-RuntimeDir", RUNTIME_DIR, "-ActivationScript", ACTIVATION_PATH]);
 						ctx.ui.notify(`${formatStatus(config, doctor)}\nWindows Terminal 进程：${String(doctor.terminalProcesses ?? 0)}\n最小日志：${LOG_PATH}`, doctor.installed === true ? "info" : "warning");
 					} catch (error) {
-						ctx.ui.notify(`Pi 通知诊断失败：${collapseText(error instanceof Error ? error.message : String(error), 240)}`, "error");
+						ctx.ui.notify(`omp-notify 诊断失败：${collapseText(error instanceof Error ? error.message : String(error), 240)}`, "error");
 					}
 					break;
 				}

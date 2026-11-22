@@ -10,10 +10,10 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using System.Web.Script.Serialization;
 
-internal static class PiNotifyActivate
+internal static class OmpNotifyActivate
 {
     private const int SwRestore = 9;
-    private static readonly Regex UriPattern = new Regex(@"^pi-notify://focus/([a-f0-9]{16})/?$", RegexOptions.CultureInvariant);
+    private static readonly Regex UriPattern = new Regex(@"^omp-notify://focus/([a-f0-9]{16})/?$", RegexOptions.CultureInvariant);
 
     [STAThread]
     private static int Main(string[] args)
