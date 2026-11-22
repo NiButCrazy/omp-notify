@@ -191,7 +191,8 @@ async function writeSessionMap(pi: ExtensionAPI, ctx: ExtensionContext, key: str
 	await mkdir(SESSION_MAP_DIR, { recursive: true });
 	const tokens = [pi.getSessionName(), ctx.sessionManager.getSessionName(), projectName(ctx.cwd)]
 		.filter((value): value is string => typeof value === "string" && value.trim().length >= 2)
-		.map((value) => collapseText(value, 80));
+		.map((value) => stripPrivateUse(collapseText(value, 80)))
+		.filter((value) => value.length >= 2);
 	const windowHandle = stateFor(ctx).windowHandle;
 	await writeFile(join(SESSION_MAP_DIR, `${key}.json`), `${JSON.stringify({
 		version: 2,
@@ -205,8 +206,9 @@ async function writeSessionMap(pi: ExtensionAPI, ctx: ExtensionContext, key: str
 }
 
 function sessionTitle(pi: ExtensionAPI, ctx: ExtensionContext, icon: ResultIcon): string {
-	const sessionName = collapseText(pi.getSessionName() || ctx.sessionManager.getSessionName(), 120);
-	const project = projectName(ctx.cwd);
+	// Windows Terminal 标题栏同样使用系统字体，Nerd Font 图标会显示为方块。
+	const sessionName = stripPrivateUse(collapseText(pi.getSessionName() || ctx.sessionManager.getSessionName(), 120));
+	const project = stripPrivateUse(projectName(ctx.cwd));
 	const base = sessionName ? `π - ${sessionName} - ${project}` : `π - ${project}`;
 	return resultTitle(base, icon);
 }
@@ -355,6 +357,8 @@ export default function piNotify(pi: ExtensionAPI): void {
 	pi.on("session_info_changed", async (_event, ctx) => {
 		runtime.ctx = ctx;
 		await writeSessionMap(pi, ctx, sessionKey(sessionId(ctx))).catch(() => undefined);
+		// omp 生成的会话名带 Nerd Font 图标；标题栏不支持时立即用剥离后的标题覆盖。
+		if (ctx.mode === "tui" && ctx.hasUI) ctx.ui.setTitle(sessionTitle(pi, ctx, stateFor(ctx).resultIcon));
 	});
 
 	pi.on("input", async (event, ctx) => {
