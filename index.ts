@@ -10,7 +10,9 @@ import {
 	isMuted,
 	normalizeAgentLabel,
 	normalizeConfig,
+	normalizeTitleText,
 	parseMuteUntil,
+	resolveNotifyTitle,
 	projectName,
 	sessionKey,
 	stripPrivateUse,
@@ -221,13 +223,6 @@ function setResultIcon(pi: ExtensionAPI, ctx: ExtensionContext, icon: ResultIcon
 	if (ctx.mode === "tui" && ctx.hasUI) ctx.ui.setTitle(sessionTitle(pi, ctx, icon));
 }
 
-function titleFor(status: NotifyStatus, label: string): string {
-	// 标题模板不自动补空格，分隔空白由 agentLabel 自行控制。
-	if (status === "blocked") return `${label}需要你`;
-	if (status === "complete") return `${label}已完成`;
-	return `${label}未完整结束`;
-}
-
 async function removeNotification(pi: ExtensionAPI, ctx: ExtensionContext): Promise<void> {
 	const key = sessionKey(sessionId(ctx));
 	try {
@@ -270,7 +265,7 @@ async function sendNotification(
 			? /^https?:\/\//i.test(config.image) ? config.image : resolve(ctx.cwd, config.image)
 			: "";
 		await runHelper(pi, ctx, "Show", [
-			"-Title", titleFor(status, config.agentLabel),
+			"-Title", resolveNotifyTitle(status, config),
 			"-Subtitle", subtitle || config.agentLabel,
 			"-Body", body,
 			"-SessionKey", key,
@@ -336,7 +331,9 @@ function formatStatus(config: NotifyConfig, doctor?: HelperResult): string {
 	const verified = doctor?.verified === true ? "是" : "否";
 	return [
 		`omp-notify：${config.enabled ? "已开启" : "已关闭"}`,
-		`通知标题：${config.agentLabel}`,
+		`完成标题：${resolveNotifyTitle("complete", config)}`,
+		`等待标题：${resolveNotifyTitle("blocked", config)}`,
+		`未完整标题：${resolveNotifyTitle("incomplete", config)}`,
 		`通知图片：${config.image ? `${config.image}（${config.imagePlacement === "logo" ? "图标" : "大图"}）` : "未设置"}`,
 		`临时静音：${muted}`,
 		`默认模式：${config.enabledModes.join(", ")}`,
@@ -441,9 +438,9 @@ export default function ompNotify(pi: ExtensionAPI): void {
 	pi.events.on(SUBAGENT_FOREGROUND_COMPLETE_EVENT, clearSubagentBlock);
 
 	pi.registerCommand("notify", {
-		description: "管理 omp-notify（status/on/off/mute/unmute/label/image/setup/uninstall/doctor/test/repair-title）",
+		description: "管理 omp-notify（status/on/off/mute/unmute/label/title/image/setup/uninstall/doctor/test/repair-title）",
 		getArgumentCompletions: (prefix) => {
-			const values = ["status", "on", "off", "mute 30m", "mute 1h", "mute today", "mute forever", "unmute", "label", "label reset", "image", "image off", "setup", "uninstall", "doctor", "test", "repair-title"];
+			const values = ["status", "on", "off", "mute 30m", "mute 1h", "mute today", "mute forever", "unmute", "label", "label reset", "title", "title reset", "image", "image off", "setup", "uninstall", "doctor", "test", "repair-title"];
 			const matches = values.filter((value) => value.startsWith(prefix.trimStart())).map((value) => ({ value, label: value }));
 			return matches.length > 0 ? matches : null;
 		},
@@ -505,6 +502,52 @@ export default function ompNotify(pi: ExtensionAPI): void {
 					config.agentLabel = label;
 					await saveConfig(config);
 					ctx.ui.notify(`通知标题前缀已设置为：${label}`, "info");
+					break;
+				}
+				case "title": {
+					const value = rawArgs.slice(command.length).replace(/^\s+/, "");
+					const kindRaw = value.trimStart().split(/\s+/)[0] ?? "";
+					const kind = kindRaw.toLowerCase();
+					if (!kind) {
+						ctx.ui.notify([
+							`完成：${resolveNotifyTitle("complete", config)}`,
+							`等待输入：${resolveNotifyTitle("blocked", config)}`,
+							`未完整：${resolveNotifyTitle("incomplete", config)}`,
+						].join("\n"), "info");
+						break;
+					}
+					if (kind === "reset") {
+						config.titleComplete = null;
+						config.titleBlocked = null;
+						config.titleIncomplete = null;
+						await saveConfig(config);
+						ctx.ui.notify("三个通知标题已恢复为默认拼接。", "info");
+						break;
+					}
+					if (kind !== "complete" && kind !== "blocked" && kind !== "incomplete") {
+						ctx.ui.notify("用法：/notify title [complete|blocked|incomplete] [文本|reset] | /notify title reset", "warning");
+						break;
+					}
+					const titleValue = value.slice(kindRaw.length).replace(/^\s+/, "");
+					const label = kind === "complete" ? "完成" : kind === "blocked" ? "等待" : "未完整";
+					if (titleValue.toLowerCase() === "reset") {
+						if (kind === "complete") config.titleComplete = null;
+						else if (kind === "blocked") config.titleBlocked = null;
+						else config.titleIncomplete = null;
+						await saveConfig(config);
+						ctx.ui.notify(`已恢复默认${label}标题。`, "info");
+						break;
+					}
+					const title = normalizeTitleText(titleValue);
+					if (!title) {
+						ctx.ui.notify("标题不能为空。", "warning");
+						break;
+					}
+					if (kind === "complete") config.titleComplete = title;
+					else if (kind === "blocked") config.titleBlocked = title;
+					else config.titleIncomplete = title;
+					await saveConfig(config);
+					ctx.ui.notify(`已设置${label}标题：${title}`, "info");
 					break;
 				}
 				case "image": {
@@ -612,7 +655,7 @@ export default function ompNotify(pi: ExtensionAPI): void {
 					break;
 				}
 				default:
-					ctx.ui.notify("未知子命令。可用：status | on | off | mute 30m|1h|today|forever | unmute | label [文本|reset] | image [路径|URL|clipboard|off] [hero|logo] | setup | uninstall | doctor | test | repair-title", "warning");
+					ctx.ui.notify("未知子命令。可用：status | on | off | mute 30m|1h|today|forever | unmute | label [文本|reset] | title [complete|blocked|incomplete] [文本|reset] | image [路径|URL|clipboard|off] [hero|logo] | setup | uninstall | doctor | test | repair-title", "warning");
 			}
 		},
 	});

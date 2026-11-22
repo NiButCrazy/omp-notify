@@ -13,6 +13,10 @@ export interface NotifyConfig {
 	setupHintShown: boolean;
 	// 通知标题与兜底正文里的主体名称。
 	agentLabel: string;
+	// 三个状态标题；null 表示回退到 agentLabel 拼接。
+	titleComplete: string | null;
+	titleBlocked: string | null;
+	titleIncomplete: string | null;
 	// 通知图片：本地路径或 http(s) URL；null 表示不显示。
 	image: string | null;
 	imagePlacement: "hero" | "logo";
@@ -31,6 +35,9 @@ export const DEFAULT_CONFIG: NotifyConfig = {
 	summaryLength: 120,
 	setupHintShown: false,
 	agentLabel: "Oh My Pi",
+	titleComplete: null,
+	titleBlocked: null,
+	titleIncomplete: null,
 	image: null,
 	imagePlacement: "hero",
 };
@@ -52,6 +59,9 @@ export function normalizeConfig(value: unknown): NotifyConfig {
 			: null;
 	const agentLabel = normalizeAgentLabel(source.agentLabel);
 	const image = typeof source.image === "string" ? source.image.trim() : "";
+	const titleComplete = normalizeTitleText(source.titleComplete);
+	const titleBlocked = normalizeTitleText(source.titleBlocked);
+	const titleIncomplete = normalizeTitleText(source.titleIncomplete);
 	return {
 		version: 1,
 		enabled: typeof source.enabled === "boolean" ? source.enabled : DEFAULT_CONFIG.enabled,
@@ -60,6 +70,9 @@ export function normalizeConfig(value: unknown): NotifyConfig {
 		summaryLength,
 		setupHintShown: typeof source.setupHintShown === "boolean" ? source.setupHintShown : false,
 		agentLabel: agentLabel || DEFAULT_CONFIG.agentLabel,
+		titleComplete,
+		titleBlocked,
+		titleIncomplete,
 		image: image || null,
 		imagePlacement: source.imagePlacement === "logo" ? "logo" : DEFAULT_CONFIG.imagePlacement,
 	};
@@ -72,6 +85,21 @@ export function normalizeAgentLabel(value: unknown): string {
 	const chars = Array.from(cleaned);
 	const result = chars.length > 40 ? chars.slice(0, 40).join("") : cleaned;
 	return result.trim().length > 0 ? result : DEFAULT_CONFIG.agentLabel;
+}
+
+export function normalizeTitleText(value: unknown): string | null {
+	if (typeof value !== "string") return null;
+	// 标题允许自定义空格，保留首尾空白；空标题回退默认。
+	const cleaned = value.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "");
+	const chars = Array.from(cleaned);
+	const result = chars.length > 80 ? chars.slice(0, 80).join("") : cleaned;
+	return result.trim().length > 0 ? result : null;
+}
+
+export function resolveNotifyTitle(status: NotifyStatus, config: NotifyConfig): string {
+	if (status === "complete") return config.titleComplete ?? `${config.agentLabel}已完成`;
+	if (status === "blocked") return config.titleBlocked ?? `${config.agentLabel}需要你`;
+	return config.titleIncomplete ?? `${config.agentLabel}未完整结束`;
 }
 
 export function collapseText(value: unknown, limit = 120): string {

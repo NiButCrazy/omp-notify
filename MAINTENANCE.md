@@ -3,7 +3,7 @@
 本目录是 [zxbdzh/pi-notify](https://github.com/zxbdzh/pi-notify) 的本地维护副本，项目名为 **omp-notify**，额外适配 omp（oh-my-pi）。
 
 - 上游版本：`0.0.1`，同步自 `54012487ece7ce55c397936e53826dd0bd8c8253`
-- 本版版本号：`0.0.1-omp.7`
+- 本版版本号：`0.0.1-omp.8`
 
 ## 与上游的差异
 
@@ -17,6 +17,7 @@
 8. `core.ts` + `index.ts`：通知标题前缀改为配置字段 `agentLabel`，默认 `Oh My Pi`，最长 40 字符；`/notify label <文本>` 修改、`/notify label reset` 恢复默认，`/notify status` 显示当前值。标题与正文模板不自动补空格，`agentLabel` 的首尾空白原样保留，需要分隔符时自行在标签末尾添加空格。
 9. `core.ts` + `index.ts` + `notify-helper.ps1`：新增通知图片配置 `image`（本地路径或 http(s) URL）与 `imagePlacement`（`hero` / `logo`），`/notify image <路径|URL|clipboard> [hero|logo]` 设置、`/notify image off` 关闭。Helper 只接受存在的本地文件或 http(s) URL，本地路径转为 `file://` URI；图片无效时静默跳过，不影响通知。`/notify image clipboard` 通过 Helper 以 STA 读取剪贴板图片并保存为 `notify-runtime/notify-image.png`。
 10. 配置与运行时目录从 `~/.pi/agent/` 迁到 `~/.omp/agent/`：`notify.json`、`notify-runtime/` 以及激活器读取路径同步修改；旧目录数据需手动迁移。
+11. `core.ts` + `index.ts`：新增 `titleComplete` / `titleBlocked` / `titleIncomplete` 三个独立标题字段，设置后完整覆盖对应状态标题；未设置时回退到 `agentLabel` 拼接。`/notify title [complete|blocked|incomplete] [文本|reset]` 设置或查看，`/notify title reset` 恢复全部默认，`/notify status` 显示当前三个标题。
 
 除以上差异外，其余文件与上游一致。
 

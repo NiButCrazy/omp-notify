@@ -9,6 +9,7 @@ import {
 	projectName,
 	sessionKey,
 	stripPrivateUse,
+	resolveNotifyTitle,
 } from "./core.ts";
 
 const assistant = (stopReason: string, text = "done", errorMessage?: string, content?: unknown) => ({
@@ -47,6 +48,26 @@ test("normalizes the configurable notification title label", () => {
 	assert.equal(normalizeConfig({ agentLabel: "Oh My Pi " }).agentLabel, "Oh My Pi ");
 	assert.equal(normalizeConfig({ agentLabel: "   " }).agentLabel, "Oh My Pi");
 	assert.equal(normalizeConfig({ agentLabel: "x".repeat(100) }).agentLabel.length, 40);
+});
+
+test("supports independently customized notification titles", () => {
+	const base = normalizeConfig({ agentLabel: "Blue Fish " });
+	assert.equal(base.titleComplete, null);
+	assert.equal(resolveNotifyTitle("complete", base), "Blue Fish 已完成");
+	assert.equal(resolveNotifyTitle("blocked", base), "Blue Fish 需要你");
+	assert.equal(resolveNotifyTitle("incomplete", base), "Blue Fish 未完整结束");
+
+	const custom = normalizeConfig({
+		agentLabel: "Blue Fish",
+		titleComplete: "  done!  ",
+		titleBlocked: "",
+		titleIncomplete: "x".repeat(100),
+	});
+	assert.equal(custom.titleComplete, "  done!  ");
+	assert.equal(custom.titleBlocked, null);
+	assert.equal(custom.titleIncomplete.length, 80);
+	assert.equal(resolveNotifyTitle("complete", custom), "  done!  ");
+	assert.equal(resolveNotifyTitle("blocked", custom), "Blue Fish需要你");
 });
 
 test("normalizes the notification image config", () => {

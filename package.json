@@ -1,6 +1,6 @@
 {
   "name": "@zxbdzh/omp-notify",
-  "version": "0.0.1-omp.7",
+  "version": "0.0.1-omp.8",
   "description": "Pi/omp 的 Windows Toast 通知扩展，支持 Terminal 精确聚焦、后台结果图标、任务栏闪烁和 BEL 提醒",
   "main": "index.js",
   "scripts": {

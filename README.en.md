@@ -55,13 +55,14 @@ Confirm that "click-focus verified" is "yes".
 /notify mute 30m      /notify mute 1h     /notify mute today
 /notify mute forever
 /notify label Oh My Pi
+/notify title complete Oh My Pi 已完成
 /notify image C:\pics\agent.png hero
 /notify image clipboard hero
 /notify unmute        /notify setup       /notify uninstall
 /notify doctor        /notify test        /notify repair-title
 ```
 
-By default only TUI mode sends notifications. Config: `~/.omp/agent/notify.json`; the notification title prefix is `agentLabel`, default `Oh My Pi`, and can be changed with `/notify label <text>`. The title template adds no separator space; include it at the end of `agentLabel` if needed. The Toast image is controlled by `image` (a local path, an http(s) URL, or `/notify image clipboard` to save the clipboard image) and `imagePlacement` (`hero` or `logo`), off by default. Runtime mappings and minimal diagnostic logs: `~/.omp/agent/notify-runtime/`.
+By default only TUI mode sends notifications. Config: `~/.omp/agent/notify.json`; `agentLabel` controls the default titles and the fallback body text, default `Oh My Pi`, changeable with `/notify label <text>`. Each status title can be fully overridden via `titleComplete` / `titleBlocked` / `titleIncomplete`, or `/notify title complete|blocked|incomplete <text>`; unset titles fall back to `agentLabel`. The title template adds no separator space. The Toast image is controlled by `image` (a local path, an http(s) URL, or `/notify image clipboard` to save the clipboard image) and `imagePlacement` (`hero` or `logo`), off by default. Runtime mappings and minimal diagnostic logs: `~/.omp/agent/notify-runtime/`.
 
 ## How focus works
 
