@@ -3,14 +3,15 @@
 本目录是 [zxbdzh/pi-notify](https://github.com/zxbdzh/pi-notify) 的本地维护副本，额外适配 omp（oh-my-pi）。
 
 - 上游版本：`0.0.1`，同步自 `54012487ece7ce55c397936e53826dd0bd8c8253`
-- 本版版本号：`0.0.1-omp.1`
+- 本版版本号：`0.0.1-omp.2`
 
 ## 与上游的差异
 
 1. `index.ts`：omp 没有 pi 的 `agent_settled` 事件，改为监听 `agent_end`；`willContinue` / `awaitingAsyncWork` 为真时跳过，避免把自动续跑或等待后台任务误报为完成。
-2. `package.json`：新增 `omp.extensions` 清单；版本号加 `-omp.N` 后缀；`test` 脚本改为 `node --test core.test.ts terminal-signals.test.ts`。
+2. `core.ts` + `index.ts`：Windows Toast 使用系统字体，无法渲染 Nerd Font 私用区字形。通知的标题/副标题/正文展示前用 `stripPrivateUse()` 剥离 U+E000–U+F8FF、U+F0000–U+FFFFD、U+100000–U+10FFFD；终端标题和点击聚焦映射仍保留原始字符。
+3. `package.json`：新增 `omp.extensions` 清单；版本号加 `-omp.N` 后缀；`test` 脚本改为 `node --test core.test.ts terminal-signals.test.ts`。
 
-除以上两处外，其余文件与上游一致。
+除以上差异外，其余文件与上游一致。
 
 ## 安装与生效
 

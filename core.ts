@@ -59,6 +59,14 @@ export function collapseText(value: unknown, limit = 120): string {
 	return chars.length <= limit ? normalized : `${chars.slice(0, Math.max(1, limit - 1)).join("")}…`;
 }
 
+// Nerd Font 图标位于 Unicode 私用区，Windows Toast 的系统字体无法渲染，
+// 表现为方块或缺字。通知文本展示前统一剥离这些码位。
+const PRIVATE_USE_CHARS = /[\uE000-\uF8FF\u{F0000}-\u{FFFFD}\u{100000}-\u{10FFFD}]/gu;
+
+export function stripPrivateUse(value: string): string {
+	return value.replace(PRIVATE_USE_CHARS, "").replace(/\s{2,}/g, " ").trim();
+}
+
 export function sessionKey(sessionId: string): string {
 	// Windows ToastNotification.Tag is limited to 16 characters.
 	return createHash("sha256").update(sessionId, "utf8").digest("hex").slice(0, 16);

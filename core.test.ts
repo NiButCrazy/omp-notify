@@ -8,6 +8,7 @@ import {
 	parseMuteUntil,
 	projectName,
 	sessionKey,
+	stripPrivateUse,
 } from "./core.ts";
 
 const assistant = (stopReason: string, text = "done", errorMessage?: string, content?: unknown) => ({
@@ -50,6 +51,15 @@ test("classifies normal, cancelled, error, and length terminal states", () => {
 	assert.deepEqual(classifySettled([assistant("aborted")]), { status: "silent" });
 	assert.deepEqual(classifySettled([assistant("error", "", "quota")]), { status: "incomplete", summary: "quota" });
 	assert.equal(classifySettled([assistant("length")]).status, "incomplete");
+});
+
+test("strips Nerd Font private-use glyphs from toast text", () => {
+	const powerline = String.fromCodePoint(0xe0b0);
+	const material = String.fromCodePoint(0xf069a);
+	const plane16 = String.fromCodePoint(0x100000);
+	assert.equal(stripPrivateUse(`${powerline} 会话 · ${material}repo${plane16}`), "会话 · repo");
+	assert.equal(stripPrivateUse("🔔 完成 ✅"), "🔔 完成 ✅");
+	assert.equal(stripPrivateUse("  a   b  "), "a b");
 });
 
 test("classifies terminating tool batches by their final results", () => {

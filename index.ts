@@ -12,6 +12,7 @@ import {
 	parseMuteUntil,
 	projectName,
 	sessionKey,
+	stripPrivateUse,
 	type NotifyConfig,
 	type NotifyStatus,
 } from "./core.ts";
@@ -250,13 +251,18 @@ async function sendNotification(
 	if (!options.force && state.lastStatus === status && now - state.lastSentAt < DEDUPE_MS) return false;
 	const id = sessionId(ctx);
 	const key = sessionKey(id);
-	const body = collapseText(summary, config.summaryLength) || (status === "blocked" ? "Pi 正在等待你的输入。" : "Pi 已停止运行，等待你的下一步。");
+	const body = stripPrivateUse(collapseText(summary, config.summaryLength)) || (status === "blocked" ? "Pi 正在等待你的输入。" : "Pi 已停止运行，等待你的下一步。");
+	// Windows Toast 使用系统字体渲染，会话名与摘要里的 Nerd Font 图标无法显示，先剥离再拼接。
+	const subtitle = [sessionLabel(pi, ctx), projectName(ctx.cwd)]
+		.map((part) => stripPrivateUse(part))
+		.filter(Boolean)
+		.join(" · ");
 	try {
 		if (!stateFor(ctx).windowHandle) await refreshWindowHandle(pi, ctx);
 		await writeSessionMap(pi, ctx, key);
 		await runHelper(pi, ctx, "Show", [
 			"-Title", titleFor(status),
-			"-Subtitle", `${sessionLabel(pi, ctx)} · ${projectName(ctx.cwd)}`,
+			"-Subtitle", subtitle || "Pi",
 			"-Body", body,
 			"-SessionKey", key,
 		]);
