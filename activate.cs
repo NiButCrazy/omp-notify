@@ -22,7 +22,7 @@ internal static class OmpNotifyActivate
         Match match = UriPattern.Match(args[0]);
         if (!match.Success) return 2;
 
-        string runtimeDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), @".pi\agent\notify-runtime");
+        string runtimeDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), @".omp\agent\notify-runtime");
         string installationId = ReadInstallationId(Path.Combine(runtimeDir, "install.json"));
         if (!Regex.IsMatch(installationId ?? "", "^[a-f0-9]{32}$")) return 3;
 

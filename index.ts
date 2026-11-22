@@ -20,7 +20,7 @@ import {
 import { resultTitle, TerminalSignals, supportsWindowsTerminalSignals, type ResultIcon } from "./terminal-signals.ts";
 
 const EXTENSION_DIR = dirname(fileURLToPath(import.meta.url));
-const AGENT_DIR = join(homedir(), ".pi", "agent");
+const AGENT_DIR = join(homedir(), ".omp", "agent");
 const CONFIG_PATH = join(AGENT_DIR, "notify.json");
 const RUNTIME_DIR = join(AGENT_DIR, "notify-runtime");
 const SESSION_MAP_DIR = join(RUNTIME_DIR, "sessions");
@@ -531,7 +531,7 @@ export default function ompNotify(pi: ExtensionAPI): void {
 						break;
 					}
 					if (/^\[Image #\d+/.test(value)) {
-						ctx.ui.notify("这是 omp 的图片占位符，扩展拿不到图片本体。请先把图片复制到剪贴板再用 /notify image clipboard，或直接在 ~/.pi/agent/notify.json 里填写文件路径。", "warning");
+						ctx.ui.notify("这是 omp 的图片占位符，扩展拿不到图片本体。请先把图片复制到剪贴板再用 /notify image clipboard，或直接在 ~/.omp/agent/notify.json 里填写文件路径。", "warning");
 						break;
 					}
 					if (value.toLowerCase() === "clipboard") {

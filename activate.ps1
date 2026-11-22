@@ -9,7 +9,7 @@ if ($Uri -notmatch $ProtocolPattern) {
     exit 2
 }
 $SessionKey = $Matches[1]
-$AgentDir = Join-Path $env:USERPROFILE '.pi\agent'
+$AgentDir = Join-Path $env:USERPROFILE '.omp\agent'
 $RuntimeDir = Join-Path $AgentDir 'notify-runtime'
 $MapPath = Join-Path (Join-Path $RuntimeDir 'sessions') "$SessionKey.json"
 $InstallPath = Join-Path $RuntimeDir 'install.json'

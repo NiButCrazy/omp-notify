@@ -61,7 +61,7 @@ Confirm that "click-focus verified" is "yes".
 /notify doctor        /notify test        /notify repair-title
 ```
 
-By default only TUI mode sends notifications. Config: `~/.pi/agent/notify.json`; the notification title prefix is `agentLabel`, default `Oh My Pi`, and can be changed with `/notify label <text>`. The title template adds no separator space; include it at the end of `agentLabel` if needed. The Toast image is controlled by `image` (a local path, an http(s) URL, or `/notify image clipboard` to save the clipboard image) and `imagePlacement` (`hero` or `logo`), off by default. Runtime mappings and minimal diagnostic logs: `~/.pi/agent/notify-runtime/`.
+By default only TUI mode sends notifications. Config: `~/.omp/agent/notify.json`; the notification title prefix is `agentLabel`, default `Oh My Pi`, and can be changed with `/notify label <text>`. The title template adds no separator space; include it at the end of `agentLabel` if needed. The Toast image is controlled by `image` (a local path, an http(s) URL, or `/notify image clipboard` to save the clipboard image) and `imagePlacement` (`hero` or `logo`), off by default. Runtime mappings and minimal diagnostic logs: `~/.omp/agent/notify-runtime/`.
 
 ## How focus works
 
