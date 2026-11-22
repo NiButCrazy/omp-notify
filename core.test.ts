@@ -1,0 +1,60 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+	classifySettled,
+	collapseText,
+	isMuted,
+	normalizeConfig,
+	parseMuteUntil,
+	projectName,
+	sessionKey,
+} from "./core.ts";
+
+const assistant = (stopReason: string, text = "done", errorMessage?: string, content?: unknown) => ({
+	role: "assistant",
+	stopReason,
+	errorMessage,
+	content: content ?? [{ type: "text", text }],
+});
+
+test("normalizes config without accepting invalid modes", () => {
+	const config = normalizeConfig({ enabled: false, enabledModes: ["tui", "bad"], summaryLength: 9999 });
+	assert.equal(config.enabled, false);
+	assert.deepEqual(config.enabledModes, ["tui"]);
+	assert.equal(config.summaryLength, 500);
+});
+
+test("collapses whitespace, strips controls, and truncates Unicode safely", () => {
+	assert.equal(collapseText(" a\n\tb\u0000c ", 20), "a bc");
+	assert.equal(collapseText("😀😀😀", 3), "😀😀😀");
+	assert.equal(collapseText("😀😀😀😀", 3), "😀😀…");
+});
+
+test("parses relative and today mute targets", () => {
+	const now = new Date("2026-04-01T10:00:00");
+	assert.equal(parseMuteUntil("30m", now)?.getTime(), now.getTime() + 1_800_000);
+	assert.equal(parseMuteUntil("1h", now)?.getTime(), now.getTime() + 3_600_000);
+	assert.equal(parseMuteUntil("today", now)?.getHours(), 0);
+	assert.equal(parseMuteUntil("never", now), undefined);
+	assert.equal(isMuted({ ...normalizeConfig({}), muteUntil: new Date(now.getTime() + 1000).toISOString() }, now.getTime()), true);
+});
+
+test("derives stable opaque session keys and project names", () => {
+	assert.match(sessionKey("secret/session"), /^[a-f0-9]{16}$/);
+	assert.equal(sessionKey("secret/session"), sessionKey("secret/session"));
+	assert.equal(projectName("C:\\work\\repo"), "repo");
+});
+
+test("classifies normal, cancelled, error, and length terminal states", () => {
+	assert.deepEqual(classifySettled([assistant("stop", "完成")]), { status: "complete", summary: "完成" });
+	assert.deepEqual(classifySettled([assistant("aborted")]), { status: "silent" });
+	assert.deepEqual(classifySettled([assistant("error", "", "quota")]), { status: "incomplete", summary: "quota" });
+	assert.equal(classifySettled([assistant("length")]).status, "incomplete");
+});
+
+test("classifies terminating tool batches by their final results", () => {
+	const call = assistant("toolUse", "", undefined, [{ type: "toolCall", id: "tool-1", name: "finish", arguments: {} }]);
+	assert.equal(classifySettled([call, { role: "toolResult", toolCallId: "tool-1", isError: false }]).status, "complete");
+	assert.equal(classifySettled([call, { role: "toolResult", toolCallId: "tool-1", isError: true }]).status, "incomplete");
+	assert.equal(classifySettled([call]).status, "incomplete");
+});

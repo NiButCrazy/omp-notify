@@ -1,0 +1,45 @@
+# 本地维护说明
+
+本目录是 [zxbdzh/pi-notify](https://github.com/zxbdzh/pi-notify) 的本地维护副本，额外适配 omp（oh-my-pi）。
+
+- 上游版本：`0.0.1`，同步自 `54012487ece7ce55c397936e53826dd0bd8c8253`
+- 本版版本号：`0.0.1-omp.1`
+
+## 与上游的差异
+
+1. `index.ts`：omp 没有 pi 的 `agent_settled` 事件，改为监听 `agent_end`；`willContinue` / `awaitingAsyncWork` 为真时跳过，避免把自动续跑或等待后台任务误报为完成。
+2. `package.json`：新增 `omp.extensions` 清单；版本号加 `-omp.N` 后缀；`test` 脚本改为 `node --test core.test.ts terminal-signals.test.ts`。
+
+除以上两处外，其余文件与上游一致。
+
+## 安装与生效
+
+omp 以链接方式加载本目录，修改后重启 omp 会话即可生效：
+
+```powershell
+omp plugin uninstall @zxbdzh/pi-notify
+omp install E:\MyCode\Plugins\pi-notify
+omp plugin list
+```
+
+首次安装后运行 `/notify setup` 注册 `pi-notify://` 协议；日常用 `/notify status`、`/notify test`、`/notify doctor` 验证。
+
+## 测试
+
+```powershell
+npm test
+```
+
+## 同步上游
+
+```powershell
+git remote add upstream https://github.com/zxbdzh/pi-notify.git
+git fetch upstream
+git merge upstream/main
+```
+
+冲突预计只出现在 `index.ts` 的 `agent_end` 监听处和 `package.json` 的版本/清单字段，保留本地补丁即可。
+
+## 已知限制
+
+omp 内置没有 `rpiv:ask-user:*`、`subagent:*` 事件源，因此“等待输入 / 子代理阻塞”类通知在 omp 下不会触发；完成与未完成通知正常。

@@ -1,0 +1,74 @@
+<div align="center">
+
+# Pi Notify
+
+[中文](README.md)
+
+**Windows system notifications for all local Pi projects.** Click a notification to jump back to the exact Windows Terminal tab it came from.
+
+<sub>// Toast notifications · Precise source-tab focus · Result icons · BEL alerts</sub>
+
+<br />
+
+![Pi](https://img.shields.io/badge/Pi-extension-00f5ff)
+![Windows](https://img.shields.io/badge/Windows-Toast%20notifications-0078d4?logo=windows&logoColor=white)
+![License](https://img.shields.io/badge/License-MIT-green)
+
+</div>
+
+---
+
+## The problem
+
+You switch away while the agent runs, and only discover on return that it finished long ago — or that it's stuck waiting for your input. Pi Notify fires a Windows Toast at every key moment, and clicking it focuses the originating Terminal tab — never the wrong window.
+
+## Features
+
+- 🔔 **Toast notifications** — one notification layer shared by all local Pi projects
+- 🎯 **Precise focus** — a click focuses the originating Windows Terminal window first; falls back to session/project-name matching only when the handle is stale, and fails outright when it can't resolve (never jumps to the wrong window, never reports a false success)
+- 🏷 **Result icons** — `✅` completed / `⚠️` incomplete; cleared by the next input or `/notify repair-title`
+- 🔊 **BEL alert** — while waiting for input, an extra Terminal BEL after the Toast succeeds
+- 🧹 **Clean** — never creates windows/tabs, never edits titles, never polls to guess focus; logs never record titles, bodies, paths or commands
+
+## First-time setup
+
+The extension never silently modifies the registry on load. Run in the Pi TUI:
+
+```text
+/notify setup
+```
+
+After confirmation it registers a fixed action URI protocol under the current user's `HKCU\Software\Classes\pi-notify` and sends a test notification. After clicking the test notification, run:
+
+```text
+/notify doctor
+```
+
+Confirm that "click-focus verified" is "yes".
+
+## Commands
+
+```text
+/notify status        /notify on          /notify off
+/notify mute 30m      /notify mute 1h     /notify mute today
+/notify unmute        /notify setup       /notify uninstall
+/notify doctor        /notify test        /notify repair-title
+```
+
+By default only TUI mode sends notifications. Config: `~/.pi/agent/notify.json`; runtime mappings and minimal diagnostic logs: `~/.pi/agent/notify-runtime/`.
+
+## How focus works
+
+Before sending, the extension records the originating Windows Terminal window handle; on click it validates and focuses that handle first. The script only restores minimized windows. Success is measured by whether the target window really became foreground. Full design: [WINDOW_FOCUS_DESIGN.md](WINDOW_FOCUS_DESIGN.md).
+
+## Install
+
+```bash
+pi install git:github.com/zxbdzh/pi-notify
+```
+
+Then `/reload`, or start a new Pi session.
+
+## License
+
+[MIT](./LICENSE)

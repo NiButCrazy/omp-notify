@@ -1,0 +1,167 @@
+import { createHash } from "node:crypto";
+import { basename } from "node:path";
+
+export type NotifyStatus = "blocked" | "complete" | "incomplete";
+
+export interface NotifyConfig {
+	version: 1;
+	enabled: boolean;
+	muteUntil: string | null;
+	enabledModes: Array<"tui" | "rpc" | "json" | "print">;
+	summaryLength: number;
+	setupHintShown: boolean;
+}
+
+export interface SettledClassification {
+	status: "complete" | "incomplete" | "silent";
+	summary?: string;
+}
+
+export const DEFAULT_CONFIG: NotifyConfig = {
+	version: 1,
+	enabled: true,
+	muteUntil: null,
+	enabledModes: ["tui"],
+	summaryLength: 120,
+	setupHintShown: false,
+};
+
+const VALID_MODES = new Set(["tui", "rpc", "json", "print"]);
+
+export function normalizeConfig(value: unknown): NotifyConfig {
+	const source = value && typeof value === "object" ? (value as Record<string, unknown>) : {};
+	const modes = Array.isArray(source.enabledModes)
+		? source.enabledModes.filter((mode): mode is NotifyConfig["enabledModes"][number] => typeof mode === "string" && VALID_MODES.has(mode))
+		: DEFAULT_CONFIG.enabledModes;
+	const summaryLength = typeof source.summaryLength === "number" && Number.isInteger(source.summaryLength)
+		? Math.min(500, Math.max(20, source.summaryLength))
+		: DEFAULT_CONFIG.summaryLength;
+	const muteUntil = typeof source.muteUntil === "string" && !Number.isNaN(Date.parse(source.muteUntil))
+		? source.muteUntil
+		: null;
+	return {
+		version: 1,
+		enabled: typeof source.enabled === "boolean" ? source.enabled : DEFAULT_CONFIG.enabled,
+		muteUntil,
+		enabledModes: modes.length > 0 ? modes : DEFAULT_CONFIG.enabledModes,
+		summaryLength,
+		setupHintShown: typeof source.setupHintShown === "boolean" ? source.setupHintShown : false,
+	};
+}
+
+export function collapseText(value: unknown, limit = 120): string {
+	if (typeof value !== "string") return "";
+	const normalized = value
+		.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "")
+		.replace(/\s+/g, " ")
+		.trim();
+	const chars = Array.from(normalized);
+	return chars.length <= limit ? normalized : `${chars.slice(0, Math.max(1, limit - 1)).join("")}…`;
+}
+
+export function sessionKey(sessionId: string): string {
+	// Windows ToastNotification.Tag is limited to 16 characters.
+	return createHash("sha256").update(sessionId, "utf8").digest("hex").slice(0, 16);
+}
+
+export function projectName(cwd: string): string {
+	return basename(cwd.replace(/[\\/]+$/, "")) || cwd || "未知项目";
+}
+
+export function isMuted(config: NotifyConfig, now = Date.now()): boolean {
+	return config.muteUntil !== null && Date.parse(config.muteUntil) > now;
+}
+
+export function parseMuteUntil(input: string, now = new Date()): Date | undefined {
+	const value = input.trim().toLowerCase();
+	const duration = /^(\d+)(m|h)$/.exec(value);
+	if (duration) {
+		const amount = Number(duration[1]);
+		if (amount < 1 || amount > 24 * 60) return undefined;
+		return new Date(now.getTime() + amount * (duration[2] === "h" ? 3_600_000 : 60_000));
+	}
+	if (value === "today") {
+		const result = new Date(now);
+		result.setHours(24, 0, 0, 0);
+		return result;
+	}
+	return undefined;
+}
+
+type MessageLike = {
+	role?: string;
+	content?: unknown;
+	stopReason?: string;
+	errorMessage?: string;
+	toolCallId?: string;
+	isError?: boolean;
+};
+
+function textFromContent(content: unknown): string {
+	if (typeof content === "string") return content;
+	if (!Array.isArray(content)) return "";
+	return content
+		.filter((part): part is { type: string; text?: string } => Boolean(part) && typeof part === "object" && "type" in part)
+		.filter((part) => part.type === "text" && typeof part.text === "string")
+		.map((part) => part.text ?? "")
+		.join(" ");
+}
+
+function toolCallIds(content: unknown): string[] {
+	if (!Array.isArray(content)) return [];
+	return content.flatMap((part) => {
+		if (!part || typeof part !== "object") return [];
+		const candidate = part as { type?: unknown; id?: unknown };
+		return candidate.type === "toolCall" && typeof candidate.id === "string" ? [candidate.id] : [];
+	});
+}
+
+export function latestAssistantText(messages: readonly unknown[]): string {
+	for (let index = messages.length - 1; index >= 0; index--) {
+		const message = messages[index] as MessageLike;
+		if (message?.role === "assistant") return textFromContent(message.content);
+	}
+	return "";
+}
+
+export function classifySettled(messages: readonly unknown[]): SettledClassification {
+	let assistantIndex = -1;
+	let assistant: MessageLike | undefined;
+	for (let index = messages.length - 1; index >= 0; index--) {
+		const candidate = messages[index] as MessageLike;
+		if (candidate?.role === "assistant") {
+			assistantIndex = index;
+			assistant = candidate;
+			break;
+		}
+	}
+	if (!assistant) return { status: "silent" };
+
+	const text = textFromContent(assistant.content);
+	switch (assistant.stopReason) {
+		case "stop":
+			return { status: "complete", summary: text };
+		case "aborted":
+			return { status: "silent" };
+		case "length":
+			return { status: "incomplete", summary: "输出达到模型长度上限，任务结果可能不完整。" };
+		case "error":
+			return { status: "incomplete", summary: assistant.errorMessage || "模型调用失败。" };
+		case "toolUse": {
+			const ids = new Set(toolCallIds(assistant.content));
+			const results = messages.slice(assistantIndex + 1)
+				.map((message) => message as MessageLike)
+				.filter((message) => message.role === "toolResult" && typeof message.toolCallId === "string" && ids.has(message.toolCallId));
+			if (ids.size === 0 || results.length < ids.size) {
+				return { status: "incomplete", summary: "任务在工具调用阶段停止，最终结果不完整。" };
+			}
+			return results.some((result) => result.isError)
+				? { status: "incomplete", summary: "最终工具批次执行失败。" }
+				: { status: "complete", summary: text };
+		}
+		case "deferred":
+		case "pending":
+		default:
+			return { status: "incomplete", summary: "任务未形成完整的最终结果。" };
+	}
+}

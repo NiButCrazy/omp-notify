@@ -1,0 +1,48 @@
+{
+  "name": "@zxbdzh/pi-notify",
+  "version": "0.0.1-omp.1",
+  "description": "Pi/omp 的 Windows Toast 通知扩展，支持 Terminal 精确聚焦、后台结果图标和 BEL 提醒",
+  "main": "index.js",
+  "scripts": {
+    "test": "node --test core.test.ts terminal-signals.test.ts"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zxbdzh/pi-notify.git"
+  },
+  "keywords": [
+    "pi-package",
+    "pi",
+    "windows-toast",
+    "windows-terminal"
+  ],
+  "author": "",
+  "license": "MIT",
+  "bugs": {
+    "url": "https://github.com/zxbdzh/pi-notify/issues"
+  },
+  "homepage": "https://github.com/zxbdzh/pi-notify#readme",
+  "type": "module",
+  "pi": {
+    "extensions": [
+      "./index.ts"
+    ]
+  },
+  "omp": {
+    "extensions": [
+      "./index.ts"
+    ]
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "*"
+  },
+  "files": [
+    "*.ts",
+    "*.ps1",
+    "*.vbs",
+    "*.cs",
+    "*.exe",
+    "README.md",
+    "WINDOW_FOCUS_DESIGN.md"
+  ]
+}
