@@ -40,6 +40,16 @@ test("parses relative and today mute targets", () => {
 	assert.equal(isMuted({ ...normalizeConfig({}), muteUntil: new Date(now.getTime() + 1000).toISOString() }, now.getTime()), true);
 });
 
+test("supports permanent mute that survives config normalization", () => {
+	const now = new Date("2026-04-01T10:00:00");
+	assert.equal(parseMuteUntil("forever", now), "forever");
+	assert.equal(parseMuteUntil("FOREVER", now), "forever");
+	const config = normalizeConfig({ muteUntil: "forever" });
+	assert.equal(config.muteUntil, "forever");
+	assert.equal(isMuted(config, now.getTime()), true);
+	assert.equal(normalizeConfig({ muteUntil: "never" }).muteUntil, null);
+});
+
 test("derives stable opaque session keys and project names", () => {
 	assert.match(sessionKey("secret/session"), /^[a-f0-9]{16}$/);
 	assert.equal(sessionKey("secret/session"), sessionKey("secret/session"));

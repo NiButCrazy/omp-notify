@@ -30,6 +30,7 @@
 - 🎯 **精确聚焦** — 点击通知优先聚焦来源 Windows Terminal 窗口；句柄失效才按会话名/项目名匹配，无法解析时直接失败，不跳错窗口、不报假成功
 - 🏷 **结果图标** — 完成/未完整结束分别显示 `✅` / `⚠️`，下一条输入或 `/notify repair-title` 清除
 - 🔊 **BEL 提醒** — 等待用户输入时，Toast 成功后额外发一次 Terminal BEL
+- 💡 **任务栏闪烁** — Toast 发送后闪烁来源 Terminal 的任务栏按钮，切回窗口或 8 秒后停止（窗口已在前台时不闪）
 - 🧹 **干净** — 不创建窗口/标签、不改标题、不轮询猜焦点；日志不记录标题正文路径命令
 
 ## 首次安装
@@ -53,6 +54,7 @@
 ```text
 /notify status        /notify on          /notify off
 /notify mute 30m      /notify mute 1h     /notify mute today
+/notify mute forever
 /notify unmute        /notify setup       /notify uninstall
 /notify doctor        /notify test        /notify repair-title
 ```

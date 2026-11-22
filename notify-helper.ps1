@@ -1,13 +1,15 @@
-param(
+﻿param(
     [Parameter(Mandatory = $true)]
-    [ValidateSet('Show', 'Remove', 'CaptureWindow', 'Setup', 'Uninstall', 'Doctor')]
+    [ValidateSet('Show', 'Remove', 'CaptureWindow', 'Setup', 'Uninstall', 'Doctor', 'FlashStop')]
     [string]$Action,
     [string]$Title = '',
     [string]$Subtitle = '',
     [string]$Body = '',
     [string]$SessionKey = '',
     [string]$ActivationScript = '',
-    [string]$RuntimeDir = ''
+    [string]$RuntimeDir = '',
+    [string]$WindowHandle = '',
+    [int]$DelaySeconds = 0
 )
 
 $ErrorActionPreference = 'Stop'
@@ -60,6 +62,57 @@ public static class PiNotifyCaptureNative {
     }
 }
 
+function Ensure-FlashNative {
+    if ('PiNotifyFlashNative' -as [type]) { return }
+    Add-Type @'
+using System;
+using System.Runtime.InteropServices;
+public static class PiNotifyFlashNative {
+    [StructLayout(LayoutKind.Sequential)]
+    public struct FLASHWINFO {
+        public uint cbSize;
+        public IntPtr hwnd;
+        public uint dwFlags;
+        public uint uCount;
+        public uint dwTimeout;
+    }
+    [DllImport("user32.dll")] public static extern bool FlashWindowEx(ref FLASHWINFO pfwi);
+    [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
+    [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+}
+'@
+}
+
+function Test-TerminalHandle([string]$Handle) {
+    if ($Handle -notmatch '^\d{1,20}$') { return $false }
+    Ensure-FlashNative
+    $target = [IntPtr][long]$Handle
+    [uint32]$processId = 0
+    [void][PiNotifyFlashNative]::GetWindowThreadProcessId($target, [ref]$processId)
+    $process = Get-Process -Id $processId -ErrorAction SilentlyContinue
+    # 只操作来源的 Windows Terminal，避免句柄被复用时影响到别的程序。
+    return ($null -ne $process -and $process.ProcessName -eq 'WindowsTerminal')
+}
+
+function Set-TerminalTaskbarFlash([string]$Handle, [uint32]$Flags) {
+    if (-not (Test-TerminalHandle $Handle)) { return $false }
+    $type = [PiNotifyFlashNative+FLASHWINFO]
+    $info = New-Object $type
+    $info.cbSize = [uint32][System.Runtime.InteropServices.Marshal]::SizeOf($info)
+    $info.hwnd = [IntPtr][long]$Handle
+    $info.dwFlags = $Flags
+    $info.uCount = 0
+    $info.dwTimeout = 0
+    [void][PiNotifyFlashNative]::FlashWindowEx([ref]$info)
+    return $true
+}
+
+function Flash-TerminalTaskbar([string]$Handle) {
+    # FLASHW_ALL(0x3) | FLASHW_TIMER(0x4)：持续闪烁，直到显式 FLASHW_STOP。
+    # FLASHW_TIMERNOFG 对 Windows Terminal 无效，这里必须用 FLASHW_TIMER。
+    return (Set-TerminalTaskbarFlash $Handle 7)
+}
+
 function Get-ProtocolCommand([string]$ScriptPath) {
     $extension = [System.IO.Path]::GetExtension($ScriptPath)
     if ($extension -ieq '.exe') {
@@ -107,7 +160,31 @@ switch ($Action) {
         $toast.Tag = $SessionKey
         $toast.Group = $Group
         [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier($AppId).Show($toast)
+        # 闪烁失败只影响强调效果，不能让通知本身被判定为失败。
+        $flashing = $false
+        try { $flashing = Flash-TerminalTaskbar $WindowHandle } catch {}
+        if ($flashing) {
+            # 独立后台进程负责停止闪烁：用户切回窗口或 8 秒后停止，避免一直闪。
+            $stopArgs = '-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',('"{0}"' -f $PSCommandPath),'-Action','FlashStop','-WindowHandle',$WindowHandle,'-DelaySeconds','8'
+            Start-Process -FilePath (Join-Path $PSHOME 'powershell.exe') -WindowStyle Hidden -ArgumentList $stopArgs | Out-Null
+        }
         Write-JsonResult @{ ok = $true; action = 'show' }
+    }
+    'FlashStop' {
+        Ensure-FlashNative
+        $target = [IntPtr]::Zero
+        if ($WindowHandle -match '^\d{1,20}$') { $target = [IntPtr][long]$WindowHandle }
+        # 句柄已失效时无需再等待。
+        if ($target -ne [IntPtr]::Zero -and (Test-TerminalHandle $WindowHandle)) {
+            $deadline = (Get-Date).AddSeconds([Math]::Max(1, $DelaySeconds))
+            # 用户切回目标窗口时立即停止；否则最多等到截止时间。
+            while ((Get-Date) -lt $deadline) {
+                if ([PiNotifyFlashNative]::GetForegroundWindow() -eq $target) { break }
+                Start-Sleep -Milliseconds 200
+            }
+            Set-TerminalTaskbarFlash $WindowHandle 0 | Out-Null
+        }
+        Write-JsonResult @{ ok = $true; action = 'flashStop' }
     }
     'Remove' {
         Assert-SessionKey $SessionKey

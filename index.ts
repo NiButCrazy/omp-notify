@@ -267,6 +267,7 @@ async function sendNotification(
 			"-Subtitle", subtitle || "Pi",
 			"-Body", body,
 			"-SessionKey", key,
+			...(state.windowHandle ? ["-WindowHandle", state.windowHandle] : []),
 		]);
 		state.lastStatus = status;
 		state.lastSentAt = now;
@@ -320,7 +321,9 @@ async function handleBlocked(pi: ExtensionAPI, payload: BlockedPayload, source: 
 }
 
 function formatStatus(config: NotifyConfig, doctor?: HelperResult): string {
-	const muted = isMuted(config) ? `是（至 ${new Date(config.muteUntil!).toLocaleString("zh-CN")}）` : "否";
+	const muted = isMuted(config)
+		? config.muteUntil === "forever" ? "是（永久）" : `是（至 ${new Date(config.muteUntil!).toLocaleString("zh-CN")}）`
+		: "否";
 	const installed = doctor?.installed === true ? "是" : "否";
 	const verified = doctor?.verified === true ? "是" : "否";
 	return [
@@ -430,7 +433,7 @@ export default function piNotify(pi: ExtensionAPI): void {
 	pi.registerCommand("notify", {
 		description: "管理 Pi 的 Windows 系统通知（status/on/off/mute/unmute/setup/uninstall/doctor/test/repair-title）",
 		getArgumentCompletions: (prefix) => {
-			const values = ["status", "on", "off", "mute 30m", "mute 1h", "mute today", "unmute", "setup", "uninstall", "doctor", "test", "repair-title"];
+			const values = ["status", "on", "off", "mute 30m", "mute 1h", "mute today", "mute forever", "unmute", "setup", "uninstall", "doctor", "test", "repair-title"];
 			const matches = values.filter((value) => value.startsWith(prefix.trimStart())).map((value) => ({ value, label: value }));
 			return matches.length > 0 ? matches : null;
 		},
@@ -460,13 +463,13 @@ export default function piNotify(pi: ExtensionAPI): void {
 				case "mute": {
 					const until = parseMuteUntil(rest.join(" "));
 					if (!until) {
-						ctx.ui.notify("用法：/notify mute 30m | 1h | today", "warning");
+						ctx.ui.notify("用法：/notify mute 30m | 1h | today | forever", "warning");
 						break;
 					}
-					config.muteUntil = until.toISOString();
+					config.muteUntil = until === "forever" ? "forever" : until.toISOString();
 					await saveConfig(config);
 					await removeNotification(pi, ctx);
-					ctx.ui.notify(`Pi 通知已静音至 ${until.toLocaleString("zh-CN")}。`, "info");
+					ctx.ui.notify(until === "forever" ? "Pi 通知已永久静音；运行 /notify unmute 解除。" : `Pi 通知已静音至 ${until.toLocaleString("zh-CN")}。`, "info");
 					break;
 				}
 				case "unmute":
@@ -532,7 +535,7 @@ export default function piNotify(pi: ExtensionAPI): void {
 					break;
 				}
 				default:
-					ctx.ui.notify("未知子命令。可用：status | on | off | mute | unmute | setup | uninstall | doctor | test | repair-title", "warning");
+					ctx.ui.notify("未知子命令。可用：status | on | off | mute 30m|1h|today|forever | unmute | setup | uninstall | doctor | test | repair-title", "warning");
 			}
 		},
 	});

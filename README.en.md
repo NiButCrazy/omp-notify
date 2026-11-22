@@ -28,6 +28,7 @@ You switch away while the agent runs, and only discover on return that it finish
 - 🎯 **Precise focus** — a click focuses the originating Windows Terminal window first; falls back to session/project-name matching only when the handle is stale, and fails outright when it can't resolve (never jumps to the wrong window, never reports a false success)
 - 🏷 **Result icons** — `✅` completed / `⚠️` incomplete; cleared by the next input or `/notify repair-title`
 - 🔊 **BEL alert** — while waiting for input, an extra Terminal BEL after the Toast succeeds
+- 💡 **Taskbar flash** — after the Toast, flashes the originating Terminal's taskbar button until the window is activated or 8 seconds pass (no flash when it is already in front)
 - 🧹 **Clean** — never creates windows/tabs, never edits titles, never polls to guess focus; logs never record titles, bodies, paths or commands
 
 ## First-time setup
@@ -51,6 +52,7 @@ Confirm that "click-focus verified" is "yes".
 ```text
 /notify status        /notify on          /notify off
 /notify mute 30m      /notify mute 1h     /notify mute today
+/notify mute forever
 /notify unmute        /notify setup       /notify uninstall
 /notify doctor        /notify test        /notify repair-title
 ```

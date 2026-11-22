@@ -19,6 +19,7 @@
 11. `agent_settled` 的完成或未完整结束 Toast 发送成功后，来源 Pi Tab 标题分别显示为 `✅ π - 会话名 - 项目` 或 `⚠️ π - 会话名 - 项目`，表示结果未读。图标不受 Terminal 窗口前台状态抑制，因为同一窗口内多个 Tab 共用 HWND，窗口级前台判断无法识别具体活动 Tab。
 12. 用户提交下一条交互式输入时立即清除结果图标；`session_shutdown`、`/notify off` 和 `/notify repair-title` 也清除。Toast 未发送成功时不添加图标。
 13. Windows Terminal 没有公开的活动 Tab HWND/API，因此不使用定时焦点猜测；结果图标以“下一次交互式输入即已读”为确定清除语义。
+14. Toast 发送后，若记录了来源窗口句柄且该句柄仍属于 `WindowsTerminal` 进程，调用 `FlashWindowEx`（`FLASHW_ALL | FLASHW_TIMER`）持续闪烁任务栏按钮；`FLASHW_TIMERNOFG` 对 Windows Terminal 无效。独立后台进程在窗口成为前台或 8 秒后写入 `FLASHW_STOP`，窗口已在前台时不产生可见闪烁。闪烁失败不影响通知结果。
 
 ## 参考依据
 
@@ -37,6 +38,8 @@
 - 人工阻塞通知成功后恰好写入一次 BEL，不增加标题图标；完成、失败、去重事件和非 TTY 模式不写 BEL。
 - 完成结果 Toast 成功后显示 `✅`，未完整结束 Toast 成功后显示 `⚠️`；不受 Terminal 窗口前台状态抑制。
 - 下一次 `source: interactive` 的用户输入、shutdown/off/repair-title 会清除结果图标；Toast 未发送成功时不显示。
+- 目标窗口不在前台时，Toast 发送后任务栏按钮闪烁，切回后停止；窗口已在前台时不闪。
+- 闪烁调用失败时通知仍返回成功。
 - Helper 在结果未读期间完成后仍恢复带当前结果图标的标题。
 - 源码不包含 `OSC 0` 或 `SetWindowText`；兼容清理可移除旧版本遗留的 `❓` 前缀。
 - 目标为最大化或普通窗口时，点击前后 `GetWindowPlacement.showCmd` 保持不变。

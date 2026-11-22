@@ -6,6 +6,7 @@ export type NotifyStatus = "blocked" | "complete" | "incomplete";
 export interface NotifyConfig {
 	version: 1;
 	enabled: boolean;
+	// "forever" 表示永久静音，其余为 ISO 时间戳或 null。
 	muteUntil: string | null;
 	enabledModes: Array<"tui" | "rpc" | "json" | "print">;
 	summaryLength: number;
@@ -36,9 +37,11 @@ export function normalizeConfig(value: unknown): NotifyConfig {
 	const summaryLength = typeof source.summaryLength === "number" && Number.isInteger(source.summaryLength)
 		? Math.min(500, Math.max(20, source.summaryLength))
 		: DEFAULT_CONFIG.summaryLength;
-	const muteUntil = typeof source.muteUntil === "string" && !Number.isNaN(Date.parse(source.muteUntil))
-		? source.muteUntil
-		: null;
+	const muteUntil = source.muteUntil === "forever"
+		? "forever"
+		: typeof source.muteUntil === "string" && !Number.isNaN(Date.parse(source.muteUntil))
+			? source.muteUntil
+			: null;
 	return {
 		version: 1,
 		enabled: typeof source.enabled === "boolean" ? source.enabled : DEFAULT_CONFIG.enabled,
@@ -77,11 +80,13 @@ export function projectName(cwd: string): string {
 }
 
 export function isMuted(config: NotifyConfig, now = Date.now()): boolean {
+	if (config.muteUntil === "forever") return true;
 	return config.muteUntil !== null && Date.parse(config.muteUntil) > now;
 }
 
-export function parseMuteUntil(input: string, now = new Date()): Date | undefined {
+export function parseMuteUntil(input: string, now = new Date()): Date | "forever" | undefined {
 	const value = input.trim().toLowerCase();
+	if (value === "forever") return "forever";
 	const duration = /^(\d+)(m|h)$/.exec(value);
 	if (duration) {
 		const amount = Number(duration[1]);

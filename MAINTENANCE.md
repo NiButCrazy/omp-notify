@@ -3,13 +3,16 @@
 本目录是 [zxbdzh/pi-notify](https://github.com/zxbdzh/pi-notify) 的本地维护副本，额外适配 omp（oh-my-pi）。
 
 - 上游版本：`0.0.1`，同步自 `54012487ece7ce55c397936e53826dd0bd8c8253`
-- 本版版本号：`0.0.1-omp.3`
+- 本版版本号：`0.0.1-omp.4`
 
 ## 与上游的差异
 
 1. `index.ts`：omp 没有 pi 的 `agent_settled` 事件，改为监听 `agent_end`；`willContinue` / `awaitingAsyncWork` 为真时跳过，避免把自动续跑或等待后台任务误报为完成。
 2. `core.ts` + `index.ts`：Windows Toast 与 Windows Terminal 标题栏都无法渲染 Nerd Font 私用区字形。通知的标题/副标题/正文与终端标题展示前用 `stripPrivateUse()` 剥离 U+E000–U+F8FF、U+F0000–U+FFFFD、U+100000–U+10FFFD；点击聚焦映射的匹配 token 同步剥离，保持标题匹配可用。`session_info_changed` 时用剥离后的标题覆盖 omp 生成的带图标标题。
 3. `package.json`：新增 `omp.extensions` 清单；版本号加 `-omp.N` 后缀；`test` 脚本改为 `node --test core.test.ts terminal-signals.test.ts`。
+4. `core.ts` + `index.ts`：新增 `/notify mute forever`，配置以 `muteUntil: "forever"` 表示永久静音，`/notify status` 显示「是（永久）」，`/notify unmute` 解除。
+5. `index.ts` + `notify-helper.ps1`：发送 Toast 时把缓存的窗口句柄传给 Helper，对仍属 `WindowsTerminal` 的来源窗口调用 `FlashWindowEx`（`FLASHW_ALL | FLASHW_TIMER`）持续闪烁任务栏按钮；`FLASHW_TIMERNOFG` 对 Windows Terminal 无效。独立后台进程在窗口成为前台或 8 秒后写入 `FLASHW_STOP`。闪烁失败不影响通知结果。
+6. `notify-helper.ps1` 必须保存为 **UTF-8 with BOM**：文件含中文注释，Windows PowerShell 5.1 读取无 BOM 的 UTF-8 时会按 ANSI 解码，导致语法解析失败。
 
 除以上差异外，其余文件与上游一致。
 
