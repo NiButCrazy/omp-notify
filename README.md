@@ -72,11 +72,25 @@
 
 ## 安装
 
+从 npm 安装：
+
+```bash
+omp install omp-notify
+```
+
+安装指定版本：
+
+```bash
+omp install omp-notify@0.1.0
+```
+
+也可以从本地路径安装：
+
 ```bash
 omp install E:\MyCode\Plugins\omp-notify
 ```
 
-然后重启 omp 会话。
+安装后重启 omp 会话。
 
 ## 许可证
 

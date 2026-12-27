@@ -70,6 +70,20 @@ Before sending, the extension records the originating Windows Terminal window ha
 
 ## Install
 
+From npm:
+
+```bash
+omp install omp-notify
+```
+
+Or pin a version:
+
+```bash
+omp install omp-notify@0.1.0
+```
+
+You can also install from a local path:
+
 ```bash
 omp install <path-to-omp-notify>
 ```
