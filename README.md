@@ -81,7 +81,7 @@ omp install omp-notify
 安装指定版本：
 
 ```bash
-omp install omp-notify@0.1.0
+omp install omp-notify@0.1.1
 ```
 
 也可以从本地路径安装：

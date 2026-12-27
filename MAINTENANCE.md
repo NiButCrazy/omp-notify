@@ -3,7 +3,7 @@
 本目录源自 [zxbdzh/pi-notify](https://github.com/zxbdzh/pi-notify)，现作为 **omp（oh-my-pi）专属插件 omp-notify** 维护。
 
 - 上游版本：`0.0.1`，同步自 `54012487ece7ce55c397936e53826dd0bd8c8253`
-- 本版版本号：`0.1.0`
+- 本版版本号：`0.1.1`
 
 ## 与上游的差异
 

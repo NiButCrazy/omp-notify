@@ -79,7 +79,7 @@ omp install omp-notify
 Or pin a version:
 
 ```bash
-omp install omp-notify@0.1.0
+omp install omp-notify@0.1.1
 ```
 
 You can also install from a local path:
