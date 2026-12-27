@@ -13,10 +13,10 @@
 5. 不调用任何修改窗口标题的 API，不创建窗口或标签页。
 6. 聚焦成功仍以目标句柄实际成为前台窗口为准。
 7. URI 协议通过 GUI 子系统的原生 `activate.exe` 激活器直接执行固定聚焦动作，点击链路完全不启动 PowerShell，避免创建 PowerShell 控制台、Terminal 窗口或标签页；激活器自身严格验证 URI。
-8. 扩展调用 PowerShell Helper 前向当前 TTY 写入 `CSI 22;0t`，最后一个并发 Helper 结束后写入 `CSI 23;0t`。由于 Windows Terminal 对标题栈支持并不可靠，Helper 的 `finally` 还会通过 Pi 官方 `ctx.ui.setTitle` 按当前会话名和项目目录自动恢复 Pi 默认标题。
-9. 扩展不发送底层 `OSC 0`，也不调用 Win32 `SetWindowText`；只通过 Pi 官方 `ctx.ui.setTitle` 设置当前未读结果标题。
+8. 扩展调用 PowerShell Helper 前向当前 TTY 写入 `CSI 22;0t`，最后一个并发 Helper 结束后写入 `CSI 23;0t`。由于 Windows Terminal 对标题栈支持并不可靠，Helper 的 `finally` 还会通过 omp 官方 `ctx.ui.setTitle` 按当前会话名和项目目录自动恢复 omp 默认标题。
+9. 扩展不发送底层 `OSC 0`，也不调用 Win32 `SetWindowText`；只通过 omp 官方 `ctx.ui.setTitle` 设置当前未读结果标题。
 10. 进入明确的人工阻塞状态并成功发送 Toast 后，只额外向 TTY 写入一次 BEL (`\x07`)。等待用户选择的标题/图标由现有提问插件负责，本扩展不再重复添加图标。
-11. `agent_settled` 的完成或未完整结束 Toast 发送成功后，来源 Pi Tab 标题分别显示为 `✅ π - 会话名 - 项目` 或 `⚠️ π - 会话名 - 项目`，表示结果未读。图标不受 Terminal 窗口前台状态抑制，因为同一窗口内多个 Tab 共用 HWND，窗口级前台判断无法识别具体活动 Tab。
+11. 完成或未完整结束 Toast 发送成功后，来源 omp Tab 标题分别显示为 `✅ π - 会话名 - 项目` 或 `⚠️ π - 会话名 - 项目`，表示结果未读。图标不受 Terminal 窗口前台状态抑制，因为同一窗口内多个 Tab 共用 HWND，窗口级前台判断无法识别具体活动 Tab。
 12. 用户提交下一条交互式输入时立即清除结果图标；`session_shutdown`、`/notify off` 和 `/notify repair-title` 也清除。Toast 未发送成功时不添加图标。
 13. Windows Terminal 没有公开的活动 Tab HWND/API，因此不使用定时焦点猜测；结果图标以“下一次交互式输入即已读”为确定清除语义。
 14. Toast 发送后，若记录了来源窗口句柄且该句柄仍属于 `WindowsTerminal` 进程，调用 `FlashWindowEx`（`FLASHW_ALL | FLASHW_TIMER`）持续闪烁任务栏按钮；`FLASHW_TIMERNOFG` 对 Windows Terminal 无效。独立后台进程在窗口成为前台或 8 秒后写入 `FLASHW_STOP`，窗口已在前台时不产生可见闪烁。闪烁失败不影响通知结果。
@@ -34,7 +34,7 @@
 - PowerShell 5.1 AST 解析通过。
 - 捕获动作只在当前前台窗口确为 Windows Terminal 时返回有效句柄。
 - 通过 `activate.exe` 启动后，不产生 PowerShell 子进程，Windows Terminal 顶层窗口/标签页数量不增加。
-- Helper 调用前设置一个测试标题，调用完成后标题按 Pi 当前会话默认格式自动恢复；并发调用只产生一对最外层 push/pop。
+- Helper 调用前设置一个测试标题，调用完成后标题按 omp 当前会话默认格式自动恢复；并发调用只产生一对最外层 push/pop。
 - 人工阻塞通知成功后恰好写入一次 BEL，不增加标题图标；完成、失败、去重事件和非 TTY 模式不写 BEL。
 - 完成结果 Toast 成功后显示 `✅`，未完整结束 Toast 成功后显示 `⚠️`；不受 Terminal 窗口前台状态抑制。
 - 下一次 `source: interactive` 的用户输入、shutdown/off/repair-title 会清除结果图标；Toast 未发送成功时不显示。

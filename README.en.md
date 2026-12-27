@@ -4,13 +4,13 @@
 
 [中文](README.md)
 
-**Windows system notifications for all local Pi projects.** Click a notification to jump back to the exact Windows Terminal tab it came from.
+**Windows system notifications for all local omp projects.** Click a notification to jump back to the exact Windows Terminal tab it came from.
 
 <sub>// Toast notifications · Precise source-tab focus · Result icons · BEL alerts</sub>
 
 <br />
 
-![Pi](https://img.shields.io/badge/Pi-extension-00f5ff)
+![omp](https://img.shields.io/badge/omp-plugin-00f5ff)
 ![Windows](https://img.shields.io/badge/Windows-Toast%20notifications-0078d4?logo=windows&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-green)
 
@@ -24,7 +24,7 @@ You switch away while the agent runs, and only discover on return that it finish
 
 ## Features
 
-- 🔔 **Toast notifications** — one notification layer shared by all local Pi projects
+- 🔔 **Toast notifications** — one notification layer shared by all local omp projects
 - 🎯 **Precise focus** — a click focuses the originating Windows Terminal window first; falls back to session/project-name matching only when the handle is stale, and fails outright when it can't resolve (never jumps to the wrong window, never reports a false success)
 - 🏷 **Result icons** — `✅` completed / `⚠️` incomplete; cleared by the next input or `/notify repair-title`
 - 🔊 **BEL alert** — while waiting for input, an extra Terminal BEL after the Toast succeeds
@@ -34,7 +34,7 @@ You switch away while the agent runs, and only discover on return that it finish
 
 ## First-time setup
 
-The extension never silently modifies the registry on load. Run in the Pi TUI:
+The extension never silently modifies the registry on load. Run in the omp TUI:
 
 ```text
 /notify setup

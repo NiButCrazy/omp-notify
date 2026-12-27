@@ -303,7 +303,7 @@ async function handleBlocked(pi: ExtensionAPI, payload: BlockedPayload, source: 
 		const state = stateFor(ctx);
 		runtime.sourceOwners.set(source, key);
 		state.blockedSources.add(source);
-		const summary = collapseText(payload.summary, 500) || state.lastPrompt || "Pi 正在等待你的输入。";
+		const summary = collapseText(payload.summary, 500) || state.lastPrompt || `${config.agentLabel}正在等待你的输入。`;
 		const sent = await sendNotification(pi, ctx, "blocked", summary);
 		if (sent) terminalSignals.attention();
 		return;
@@ -638,7 +638,7 @@ export default function ompNotify(pi: ExtensionAPI): void {
 				}
 				case "test": {
 					if (ctx.mode !== "tui" || !ctx.hasUI || process.env.PI_SUBAGENT_CHILD === "1") {
-						ctx.ui.notify("/notify test 只能在主 Pi 的交互式 TUI 中运行。", "warning");
+						ctx.ui.notify("/notify test 只能在主 omp 的交互式 TUI 中运行。", "warning");
 						break;
 					}
 					const sent = await sendNotification(pi, ctx, "blocked", "测试通知：点击后应聚焦 Windows Terminal。", { force: true });
@@ -651,7 +651,7 @@ export default function ompNotify(pi: ExtensionAPI): void {
 						break;
 					}
 					setResultIcon(pi, ctx, null);
-					ctx.ui.notify("当前 Terminal 标题已按 Pi 默认格式恢复；后续 Helper 调用会按当前未读结果状态自动恢复。", "info");
+					ctx.ui.notify("当前 Terminal 标题已按 omp 默认格式恢复；后续 Helper 调用会按当前未读结果状态自动恢复。", "info");
 					break;
 				}
 				default:

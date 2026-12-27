@@ -4,15 +4,15 @@
 
 [English](README.en.md)
 
-**面向本机所有 Pi 项目的 Windows 系统通知。** 点一下通知，就跳回它来源的那个 Windows Terminal 标签。
+**面向本机所有 omp 项目的 Windows 系统通知。** 点一下通知，就跳回它来源的那个 Windows Terminal 标签。
 
 <sub>// Toast 通知 · 精确聚焦来源标签 · 结果图标 · BEL 提醒</sub>
 
-> 本地 omp 维护版：改动与同步方式见 [MAINTENANCE.md](./MAINTENANCE.md)。
+> omp 专属插件：维护说明见 [MAINTENANCE.md](./MAINTENANCE.md)。
 
 <br />
 
-![Pi](https://img.shields.io/badge/Pi-extension-00f5ff)
+![omp](https://img.shields.io/badge/omp-plugin-00f5ff)
 ![Windows](https://img.shields.io/badge/Windows-Toast%20notifications-0078d4?logo=windows&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-green)
 
@@ -26,7 +26,7 @@
 
 ## 功能
 
-- 🔔 **Toast 通知** — 本机所有 Pi 项目共用一套通知
+- 🔔 **Toast 通知** — 本机所有 omp 项目共用一套通知
 - 🎯 **精确聚焦** — 点击通知优先聚焦来源 Windows Terminal 窗口；句柄失效才按会话名/项目名匹配，无法解析时直接失败，不跳错窗口、不报假成功
 - 🏷 **结果图标** — 完成/未完整结束分别显示 `✅` / `⚠️`，下一条输入或 `/notify repair-title` 清除
 - 🔊 **BEL 提醒** — 等待用户输入时，Toast 成功后额外发一次 Terminal BEL
@@ -36,7 +36,7 @@
 
 ## 首次安装
 
-扩展不会在加载时静默修改注册表。在 Pi TUI 中运行：
+扩展不会在加载时静默修改注册表。在 omp TUI 中运行：
 
 ```text
 /notify setup

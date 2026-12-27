@@ -1,33 +1,29 @@
 {
-  "name": "@zxbdzh/omp-notify",
-  "version": "0.0.1-omp.8",
-  "description": "Pi/omp 的 Windows Toast 通知扩展，支持 Terminal 精确聚焦、后台结果图标、任务栏闪烁和 BEL 提醒",
+  "name": "omp-notify",
+  "version": "0.1.0",
+  "description": "oh-my-pi 的 Windows Toast 通知扩展，支持 Terminal 精确聚焦、后台结果图标、任务栏闪烁和 BEL 提醒",
   "main": "index.js",
   "scripts": {
     "test": "node --test core.test.ts terminal-signals.test.ts"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/zxbdzh/pi-notify.git"
+    "url": "git+https://github.com/NiButCrazy/omp-notify.git"
   },
   "keywords": [
-    "pi-package",
-    "pi",
+    "omp-package",
+    "omp",
+    "oh-my-pi",
     "windows-toast",
     "windows-terminal"
   ],
-  "author": "",
+  "author": "NiButCrazy <3104955349@qq.com>",
   "license": "MIT",
   "bugs": {
-    "url": "https://github.com/zxbdzh/pi-notify/issues"
+    "url": "https://github.com/NiButCrazy/omp-notify/issues"
   },
-  "homepage": "https://github.com/zxbdzh/pi-notify#readme",
+  "homepage": "https://github.com/NiButCrazy/omp-notify#readme",
   "type": "module",
-  "pi": {
-    "extensions": [
-      "./index.ts"
-    ]
-  },
   "omp": {
     "extensions": [
       "./index.ts"
